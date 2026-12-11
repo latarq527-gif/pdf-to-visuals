@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>من PDF إلى أربع مخرجات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800;900&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14120e; --paper:#f6f1e6; --gold:#b98b2e; --gold2:#d8ab45;
+  --dark:#0f1310; --dark2:#161c17; --cream:#f4eddd; --line:#ded3ba;
+  --ns:'Noto Sans Arabic',system-ui,sans-serif; --nk:'Noto Kufi Arabic',system-ui,sans-serif; --nn:'Noto Naskh Arabic',serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#0b0d0b;color:#efe9db;font-family:var(--ns);font-size:16px;line-height:1.7;-webkit-text-size-adjust:100%}
+a{color:var(--gold2)}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px 64px}
+h1{font-family:var(--nk);font-weight:900;font-size:clamp(20px,5.4vw,30px);line-height:1.35;margin:6px 0 4px}
+.lead{color:#b9b3a4;font-size:clamp(13px,3.6vw,15px);margin:0 0 16px}
+.panel{background:var(--dark2);border:1px solid #2a332b;border-radius:16px;padding:14px;margin:0 0 14px}
+.panel h2{font-family:var(--nk);font-weight:800;font-size:clamp(14px,4vw,17px);margin:0 0 10px;color:#f2ecdd}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1 1 180px;min-width:0}
+label.f{display:block;font-size:12px;color:#9fb0a0;margin:0 0 4px}
+input,select,button,textarea{font-family:var(--ns);font-size:15px}
+input,select,textarea{width:100%;background:#0b0f0c;color:#efe9db;border:1px solid #33402f;border-radius:10px;padding:11px 12px;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font-weight:700;background:#2a332b;color:#efe9db}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1509}
+button.ghost{background:transparent;border:1px solid #3a463a;color:#cfd8cb}
+button.sm{padding:7px 12px;font-size:13px;font-weight:600}
+.drop{border:1.5px dashed #3d4a3c;border-radius:14px;padding:20px 14px;text-align:center;color:#a9b4a6;font-size:14px}
+.drop.on{border-color:var(--gold);background:#141a14}
+.hint{font-size:12px;color:#8d998b;margin:8px 0 0}
+.err{color:#ffb3a0;font-size:13px;margin:8px 0 0;white-space:pre-wrap}
+.ok{color:#a8d99a;font-size:13px;margin:8px 0 0}
+.hidden{display:none !important}
+.stage{margin:18px 0 0}
+.stage h3{font-family:var(--nk);font-weight:800;font-size:clamp(14px,4vw,17px);margin:0 0 8px;color:#f2ecdd}
+.scroller{overflow:auto;background:#0a0c0a;border:1px solid #232b23;border-radius:14px;padding:10px;-webkit-overflow-scrolling:touch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+/* ---- shared sheet geometry: 900px wide, captured at 2x ---- */
+.sheet{width:900px;transform-origin:top right;background:#fff;color:#14120e;font-family:var(--ns);position:relative;overflow:hidden}
+.sheet.cream{background:var(--cream)}
+.sheet.dark{background:var(--dark);color:#f0e9d8}
+.sheet-in{padding:44px 46px 40px}
+.eyebrow{font-family:var(--ns);font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:700}
+.dark .eyebrow{color:var(--gold2)}
+/* summary doc */
+.sum-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.sum-h .t{font-family:var(--nk);font-weight:900;font-size:34px;line-height:1.35}
+.sum-h .s{font-size:14px;color:#5d5647;margin-top:6px}
+.sum-h .mark{flex:0 0 auto;font-family:var(--nk);font-weight:800;font-size:12px;color:#fff;background:var(--ink);border-radius:999px;padding:6px 12px}
+.sum-lead{font-family:var(--nn);font-size:16px;line-height:2;color:#2b271f;margin:16px 0 18px}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sum-box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffdf7}
+.sum-box h4{font-family:var(--nk);font-weight:800;font-size:15px;margin:0 0 8px}
+.sum-box ol,.sum-box ul{margin:0;padding-inline-start:18px}
+.sum-box li{font-size:13.5px;line-height:1.85;margin:0 0 4px}
+.numstrip{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.num{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fffdf7;min-width:120px}
+.num b{display:block;font-family:var(--nk);font-size:19px;color:var(--gold)}
+.num span{font-size:11.5px;color:#5d5647}
+.foot{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;font-size:11.5px;color:#6b6454;display:flex;justify-content:space-between}
+/* mind map */
+.mm-head{text-align:center;margin:0 0 22px}
+.mm-head .t{font-family:var(--nk);font-weight:900;font-size:34px}
+.mm-head .s{font-size:13px;color:#9fae9c;margin-top:4px}
+.spine{position:relative;padding-inline-end:26px}
+.spine:before{content:'';position:absolute;inset-block:6px 6px;inset-inline-end:9px;width:2px;background:linear-gradient(180deg,var(--gold2),#2f4a35)}
+.axis{position:relative;margin:0 0 18px}
+.axis:before{content:'';position:absolute;inset-inline-end:-22px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c,#c9a227);box-shadow:0 0 0 4px rgba(0,0,0,.35)}
+.axis .card{background:#151c17;border:1px solid #26332a;border-radius:14px;padding:12px 14px}
+.axis .top{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.axis .badge{flex:0 0 auto;font-family:var(--nk);font-weight:800;font-size:12px;background:var(--c,#c9a227);color:#10130e;border-radius:8px;padding:3px 8px}
+.axis .name{font-family:var(--nk);font-weight:800;font-size:17px;color:#f4eee0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:11.5px;color:#cfd8cb;background:#1e271f;border:1px solid #2c3a2f;border-radius:999px;padding:3px 9px}
+/* infographic */
+.info-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #2a362c;padding-bottom:14px;margin-bottom:18px}
+.info-h .t{font-family:var(--nk);font-weight:900;font-size:32px;color:#f6efe0}
+.info-h .k{font-family:var(--ns);font-size:12px;color:var(--gold2);letter-spacing:.16em}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}
+.tile{background:#151d17;border:1px solid #27352a;border-radius:12px;padding:12px}
+.tile b{display:block;font-family:var(--nk);font-weight:900;font-size:22px;color:var(--gold2);line-height:1.2}
+.tile span{font-size:11px;color:#a9b6a5;line-height:1.5;display:block;margin-top:4px}
+.info-cols{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.info-box{background:#151d17;border:1px solid #27352a;border-radius:12px;padding:14px}
+.info-box h4{font-family:var(--nk);font-weight:800;font-size:14px;color:#f2ecdd;margin:0 0 8px}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding-inline-start:28px;font-size:12.5px;line-height:1.7;color:#dbe3d6;margin:0 0 7px}
+.steps li:before{content:counter(s,arabic-indic);position:absolute;inset-inline-start:0;top:1px;width:20px;height:20px;border-radius:6px;background:#26332a;color:var(--gold2);font-family:var(--nk);font-weight:700;font-size:11px;text-align:center;line-height:20px}
+.rules li{font-size:12.5px;line-height:1.7;color:#dbe3d6;margin:0 0 7px;padding-inline-start:16px;position:relative;list-style:none}
+.rules{margin:0;padding:0}
+.rules li:before{content:'';position:absolute;inset-inline-start:0;top:9px;width:6px;height:6px;border-radius:2px;background:var(--gold2)}
+/* onepager */
+.one-h{text-align:center;margin:0 0 14px}
+.one-h .k{font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:700}
+.one-h .t{font-family:var(--nk);font-weight:900;font-size:62px;line-height:1.18;color:#1b1710;margin:6px 0 4px}
+.one-h .s{font-family:var(--nn);font-size:17px;color:#4a4437}
+.one-quote{background:#1b1710;color:#f4eddd;border-radius:10px;padding:14px 18px;font-family:var(--nn);font-size:17px;line-height:1.9;margin:14px 0 18px;text-align:center}
+.one-blocks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.one-b{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fffdf6}
+.one-b h4{font-family:var(--nk);font-weight:800;font-size:15px;margin:0 0 7px;color:#1b1710;display:flex;align-items:center;gap:7px}
+.one-b h4 i{font-style:normal;width:20px;height:20px;border-radius:6px;background:var(--gold);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--nk)}
+.one-b li{font-size:12.5px;line-height:1.75;color:#332e24;margin:0 0 4px}
+.one-b ul{margin:0;padding-inline-start:16px}
+.one-nums{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.one-num{border:1px solid var(--line);border-radius:9px;padding:7px 11px;background:#fffdf6}
+.one-num b{font-family:var(--nk);font-size:16px;color:var(--gold);display:block;line-height:1.2}
+.one-num span{font-size:10.5px;color:#5d5647}
+.one-close{margin:16px 0 0;background:#1b1710;color:#efe6d2;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.one-close .l{font-family:var(--nk);font-weight:800;font-size:13px}
+.one-close .r{font-size:11px;color:#c9bda1}
+.stamp{position:absolute;inset-block-start:34px;inset-inline-start:40px;transform:rotate(-8deg);border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:4px 12px;font-family:var(--nk);font-weight:800;font-size:12px;opacity:.85}
+@media (max-width:700px){
+  .wrap{padding:10px 8px 60px}
+  .panel{padding:12px;border-radius:14px}
+  .row>*{flex:1 1 100%}
+  .scroller{padding:6px}
+}
+@media print{
+  body{background:#fff}
+  .noprint{display:none !important}
+  .scroller{border:0;padding:0;overflow:visible}
+  .sheet{transform:none !important;page-break-after:always}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="noprint">
+    <h1>من ملف PDF إلى أربع مخرجات</h1>
+    <p class="lead">ارفع الملف، والنص بيتقرأ جوه المتصفح نفسه. مفيش رفع لأي سيرفر غير مزوّد النموذج اللي تختاره.</p>
+  </header>
+
+  <section class="panel noprint">
+    <h2>١. المزوّد والمفتاح</h2>
+    <div class="row">
+      <div>
+        <label class="f" for="prov">المزوّد</label>
+        <select id="prov">
+          <option value="local">بدون مفتاح (استخراج محلي)</option>
+          <option value="groq">Groq</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+      </div>
+      <div id="keyWrap" class="hidden">
+        <label class="f" for="key">مفتاح API</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_… أو AIza…">
+      </div>
+    </div>
+    <p class="hint" id="keyHint">المفتاح بيتخزن في متصفحك فقط (localStorage) وبيتبعت للمزوّد اللي تختاره وبس. الوضع المحلي مبيحتاجش مفتاح ولا إنترنت، وبيستخرج العناوين والقواعد والأرقام من شكل النص.</p>
+  </section>
+
+  <section class="panel noprint">
+    <h2>٢. الملف</h2>
+    <div class="drop" id="drop">
+      <div id="dropTxt">اسحب الـPDF هنا أو اضغط للاختيار</div>
+      <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
+    </div>
+    <div class="acts">
+      <button class="primary" id="go" disabled>حلّل وطلّع الأربع مخرجات</button>
+      <button class="ghost sm" id="reset" type="button">ابدأ من جديد</button>
+    </div>
+    <p class="ok hidden" id="meta"></p>
+    <p class="err hidden" id="err"></p>
+  </section>
+
+  <main id="out" class="stage"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+var AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
+function ar(v){ return String(v).replace(/[0-9]/g, function(c){ return AR_DIGITS[+c]; }); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function $(id){ return document.getElementById(id); }
+
+var state = { name:'', pages:0, chars:0, text:'', data:null, busy:false };
+
+/* ---------------- pdf.js ---------------- */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+}
+
+function extractPdf(arrayBuffer){
+  return pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported:false }).promise.then(function(pdf){
+    var pages = [];
+    var chain = Promise.resolve();
+    for (var i=1; i<=pdf.numPages; i++){
+      (function(n){
+        chain = chain.then(function(){
+          return pdf.getPage(n).then(function(page){
+            return page.getTextContent().then(function(tc){
+              var rows = {};
+              tc.items.forEach(function(it){
+                var t = it.transform, y = Math.round(t[5]/4)*4;
+                (rows[y] = rows[y] || []).push({ x: t[4], s: it.str });
+              });
+              var ys = Object.keys(rows).map(Number).sort(function(a,b){ return b-a; });
+              var lines = ys.map(function(y){
+                return rows[y].sort(function(a,b){ return b.x - a.x; }).map(function(o){ return o.s; }).join(' ').replace(/\s+/g,' ').trim();
+              }).filter(function(l){ return l.length; });
+              pages.push(lines.join('\n'));
+            });
+          });
+        });
+      })(i);
+    }
+    return chain.then(function(){
+      return { pages: pdf.numPages, text: pages.join('\n\n') };
+    });
+  });
+}
+
+/* ---------------- local structurer (no API) ---------------- */
+var RULE_HINTS = ['يجب','لازم','لا ','لايصح','لا يصح','ممنوع','تجنب','احرص','تأكد','شرط','قاعدة','ملاحظة','خلي بالك','حافظ','استخدم','اختبر','راجع','must','should','never','always','do not','don\u2019t','don\u0027t','ensure','avoid','required','only','cap','limit','no more than','make sure'];
+var NUM_RE = /([0-9\u0660-\u0669][0-9\u0660-\u0669.,\/:]*\s*(px|بكسل|ثانية|ثواني|ث|دقيقة|دقائق|د|ميغا|ميجا|بايت|كيلو|fps|LUFS|dB|صورة|صور|كلمة|كلمات|سطر|أسطر|مرة|مرات|%)?)/;
+
+function localStructure(text){
+  var lines = text.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length>1; });
+  var headRe = /^\s*(?:(?:القسم|البند|الفصل|الخطوة|المرحلة)\s*)?([0-9\u0660-\u0669]{1,2})\s*[\.\)\-–:]\s*(.{3,70})$/;
+  var numbered = [], loose = [], seen = {};
+  lines.forEach(function(l){
+    var m = l.match(headRe);
+    if (m && m[2] && m[2].length > 2){
+      var t = m[2].replace(/[:：]$/,'').trim();
+      if (!seen[t]) { seen[t] = 1; numbered.push({ n: m[1], title: t }); }
+    } else if (l.length >= 3 && l.length <= 40 && !/[.،,؛:]$/.test(l) && l.split(' ').length <= 6 && /[\u0621-\u064A]/.test(l)){
+      if (!seen[l]) { seen[l] = 1; loose.push({ n:'', title: l }); }
+    }
+  });
+  var sections = numbered.length >= 3 ? numbered : loose;
+  sections = sections.slice(0, 16);
+  if (!sections.length) sections = [{ n:'١', title:'محتوى الملف' }];
+
+  var rules = [], numbers = [], warnings = [];
+  lines.forEach(function(l){
+    if (rules.length < 12 && l.length > 12){
+      var parts = l.split(/(?<=[.!؟])\s+/);
+      parts.forEach(function(p){
+        if (rules.length < 12 && p.length > 12 && p.length < 220 && RULE_HINTS.some(function(h){ return p.indexOf(h) > -1; })) rules.push(p.trim());
+      });
+    }
+    if (numbers.length < 10 && l.length < 120){
+      var m2, re2 = /([0-9\u0660-\u0669][0-9\u0660-\u0669.,]*)\s*(px|بكسل|ثانية|ثواني|دقيقة|دقائق|ميغا|ميجا|بايت|كيلو|fps|LUFS|dB|صورة|صور|كلمة|كلمات|سطر|أسطر|مرة|مرات|%|:\d\d)/g;
+      while ((m2 = re2.exec(l)) !== null){
+        numbers.push({ value: (m2[1] + ' ' + m2[2]).trim(), label: l.replace(/^[-•*\u2022]\s*/,'') });
+        break;
+      }
+      if (!m2 && /[0-9\u0660-\u0669]{3,}/.test(l)){
+        var big = l.match(/[0-9\u0660-\u0669][0-9\u0660-\u0669,]{2,}/);
+        if (big) numbers.push({ value: big[0], label: l.replace(/^[-•*\u2022]\s*/,'') });
+      }
+    }
+    if (warnings.length < 5 && /(خطأ|مشكلة|تحذير|انتبه|باظ|تلف|مش بيشتغل|لا يعمل|غير مدعوم|لسه|لم يُختبر|غير مختبر)/.test(l) && l.length < 170) warnings.push(l);
+  });
+
+  var firstLines = lines.slice(0, 6).filter(function(l){ return l.length > 12; });
+  var title = firstLines[0] ? firstLines[0].slice(0, 70) : 'ملف بدون عنوان';
+  var lead = firstLines.slice(1,4).join(' ').slice(0, 300) || 'ملخص مستخرج من نص الملف.';
+
+  var axes = [];
+  var per = Math.ceil(sections.length/4) || 1;
+  for (var i=0;i<sections.length;i+=per){
+    var grp = sections.slice(i, i+per);
+    axes.push({ name: grp[0].title.slice(0,34), from: grp[0].n, to: grp[grp.length-1].n, items: grp.map(function(s){ return s.title; }) });
+  }
+
+  return {
+    title: title,
+    subtitle: 'استخراج محلي من نص الملف · ' + ar(lines.length) + ' سطر',
+    lead: lead,
+    sections: sections.map(function(s){ return { n: s.n, title: s.title, points: [] }; }),
+    axes: axes,
+    rules: rules.length ? rules : ['لم تُلتقط قواعد صريحة. جرّب وضع المزوّد للحصول على استخراج أدق.'],
+    numbers: numbers,
+    warnings: warnings,
+    steps: lines.filter(function(l){ return /^(?:[0-9\u0660-\u0669]{1,2})[\.\)]\s/.test(l) && l.length < 90; }).slice(0,9).map(function(l){ return l.replace(/^[0-9\u0660-\u0669]{1,2}[\.\)]\s*/,''); })
+  };
+}
+
+/* ---------------- AI structurer ---------------- */
+var SCHEMA_HINT = 'أعد JSON فقط بهذا الشكل: {"title":"عنوان الملف","subtitle":"سطر وصف","lead":"٢-٣ أسطر تلخيص","sections":[{"n":"١","title":"...","points":["..."]}],"axes":[{"name":"محور","from":"١","to":"٤","items":["..."]}],"rules":["قاعدة ملزمة"],"numbers":[{"label":"...","value":"٦٢-٧٢px"}],"warnings":["تحذير"],"steps":["خطوة"]} كل النصوص بالعربية، والأرقام بالأرقام العربية-الهندية، بدون أي شرح خارج الـJSON.';
+
+function buildPrompt(text){
+  var t = text.length > 26000 ? text.slice(0, 26000) : text;
+  return 'هذا نص مستخرج من ملف PDF عربي. حلّله واستخرج بنيته. ' + SCHEMA_HINT + '\n\nالنص:\n' + t;
+}
+
+function aiStructure(text, provider, key){
+  var prompt = buildPrompt(text);
+  var url, body, headers = { 'Content-Type':'application/json' };
+  if (provider === 'groq'){
+    url = 'https://api.groq.com/openai/v1/chat/completions';
+    headers['Authorization'] = 'Bearer ' + key;
+    body = { model:'llama-3.3-70b-versatile', temperature:0.2, response_format:{ type:'json_object' },
+      messages:[{ role:'system', content:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.' },{ role:'user', content: prompt }] };
+  } else {
+    url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key);
+    body = { contents:[{ parts:[{ text:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.\n\n' + prompt }] }],
+      generationConfig:{ temperature:0.2, responseMimeType:'application/json' } };
+  }
+  return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) }).then(function(r){
+    if (!r.ok) return r.text().then(function(t){ throw new Error('المزوّد رجّع خطأ ' + r.status + ': ' + t.slice(0,300)); });
+    return r.json();
+  }).then(function(j){
+    var raw = provider === 'groq'
+      ? (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
+      : (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text);
+    if (!raw) throw new Error('رد المزوّد فاضي.');
+    var s = raw.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+    var a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b < 0) throw new Error('الرد مش JSON.');
+    return normalize(JSON.parse(s.slice(a, b+1)));
+  });
+}
+
+function normalize(d){
+  d = d || {};
+  function arr(v){ return Array.isArray(v) ? v.filter(function(x){ return x!=null && String(x).trim()!==''; }) : []; }
+  var out = {
+    title: String(d.title || 'ملف بدون عنوان'),
+    subtitle: String(d.subtitle || ''),
+    lead: String(d.lead || ''),
+    sections: arr(d.sections).map(function(s){ return { n:String(s.n||''), title:String(s.title||''), points:arr(s.points).map(String) }; }),
+    axes: arr(d.axes).map(function(a){ return { name:String(a.name||''), from:String(a.from||''), to:String(a.to||''), items:arr(a.items).map(String) }; }),
+    rules: arr(d.rules).map(String),
+    numbers: arr(d.numbers).map(function(n){ return { label:String(n.label||''), value:String(n.value||'') }; }),
+    warnings: arr(d.warnings).map(String),
+    steps: arr(d.steps).map(String)
+  };
+  if (!out.axes.length && out.sections.length){
+    var per = Math.ceil(out.sections.length/4) || 1;
+    for (var i=0;i<out.sections.length;i+=per){
+      var g = out.sections.slice(i,i+per);
+      out.axes.push({ name:g[0].title.slice(0,34), from:g[0].n, to:g[g.length-1].n, items:g.map(function(s){ return s.title; }) });
+    }
+  }
+  if (!out.sections.length) out.sections = [{ n:'١', title: out.title, points: [] }];
+  return out;
+}
+
+/* ---------------- render ---------------- */
+var AXIS_COLORS = ['#c9a227','#7fb069','#d98e5f','#6fa8c9','#c98fb0','#9d8ec9'];
+
+function renderSummary(d){
+  var secs = d.sections.slice(0,10).map(function(s){
+    return '<li>' + (s.n ? '<b>' + esc(s.n) + '.</b> ' : '') + esc(s.title) + '</li>';
+  }).join('');
+  var rules = d.rules.slice(0,8).map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('');
+  var nums = d.numbers.slice(0,6).map(function(n){ return '<div class="num"><b>' + esc(n.value) + '</b><span>' + esc(n.label).slice(0,60) + '</span></div>'; }).join('');
+  return '<div class="sheet" id="sheet-sum"><div class="sheet-in">' +
+    '<div class="sum-h"><div><div class="eyebrow">ملخص منظم</div><div class="t">' + esc(d.title).slice(0,90) + '</div>' +
+    '<div class="s">' + esc(d.subtitle) + '</div></div><div class="mark">ملف مغلق</div></div>' +
+    '<p class="sum-lead">' + esc(d.lead) + '</p>' +
+    '<div class="sum-grid"><div class="sum-box"><h4>أقسام الملف</h4><ol>' + secs + '</ol></div>' +
+    '<div class="sum-box"><h4>قواعد ملزمة</h4><ul>' + rules + '</ul></div></div>' +
+    (nums ? '<div class="numstrip">' + nums + '</div>' : '') +
+    '<div class="foot"><span>' + esc(state.name) + ' · ' + ar(state.pages) + ' صفحة</span><span>ملخص آلي — راجعه قبل النشر</span></div>' +
+    '</div></div>';
+}
+
+function renderMind(d){
+  var axes = (d.axes.length ? d.axes : [{ name:d.title, items:[] }]).slice(0,8);
+  var body = axes.map(function(a,i){
+    var items = (a.items && a.items.length ? a.items : a.name ? [a.name] : []).slice(0,6);
+    return '<div class="axis" style="--c:' + AXIS_COLORS[i % AXIS_COLORS.length] + '">' +
+      '<div class="card"><div class="top"><span class="badge">' + esc(a.from || (i+1)) + '</span>' +
+      '<span class="name">' + esc(a.name) + '</span></div>' +
+      '<div class="chips">' + items.map(function(t){ return '<span class="chip">' + esc(String(t).slice(0,48)) + '</span>'; }).join('') + '</div>' +
+      '</div></div>';
+  }).join('');
+  return '<div class="sheet dark" id="sheet-mind"><div class="sheet-in">' +
+    '<div class="mm-head"><div class="t">' + esc(d.title).slice(0,60) + '</div><div class="s">خريطة الأقسام · ' + ar(axes.length) + ' محاور</div></div>' +
+    '<div class="spine">' + body + '</div></div></div>';
+}
+
+function renderInfo(d){
+  var tiles = d.numbers.slice(0,4).map(function(n){ return '<div class="tile"><b>' + esc(n.value) + '</b><span>' + esc(n.label).slice(0,70) + '</span></div>'; }).join('');
+  var steps = (d.steps.length ? d.steps : d.sections.map(function(s){ return s.title; })).slice(0,9)
+    .map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('');
+  var rules = d.rules.slice(0,7).map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('');
+  var warns = d.warnings.slice(0,4).map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('');
+  return '<div class="sheet dark" id="sheet-info"><div class="sheet-in">' +
+    '<div class="info-h"><div><div class="k">إنفوجرافيك</div><div class="t">' + esc(d.title).slice(0,50) + '</div></div><div class="k">' + ar(d.sections.length) + ' قسم</div></div>' +
+    (tiles ? '<div class="tiles">' + tiles + '</div>' : '') +
+    '<div class="info-cols"><div class="info-box"><h4>مسار العمل</h4><ol class="steps">' + steps + '</ol></div>' +
+    '<div><div class="info-box"><h4>قواعد لا تتكسر</h4><ul class="rules">' + rules + '</ul></div>' +
+    (warns ? '<div class="info-box" style="margin-top:12px"><h4>نقاط تحتاج انتباه</h4><ul class="rules">' + warns + '</ul></div>' : '') +
+    '</div></div></div></div>';
+}
+
+function renderOne(d){
+  var groups = (d.axes.length ? d.axes : [{name:'المحتوى', items:[]}]).slice(0,4);
+  var blocks = groups.map(function(g,i){
+    var items = (g.items || []).slice(0,4);
+    return '<div class="one-b"><h4><i>' + ar(i+1) + '</i>' + esc(g.name).slice(0,40) + '</h4><ul>' +
+      items.map(function(t){ return '<li>' + esc(String(t).slice(0,70)) + '</li>'; }).join('') + '</ul></div>';
+  }).join('');
+  var nums = d.numbers.slice(0,5).map(function(n){ return '<div class="one-num"><b>' + esc(n.value) + '</b><span>' + esc(n.label).slice(0,44) + '</span></div>'; }).join('');
+  var firstRule = d.rules[0] || d.lead || '';
+  return '<div class="sheet cream" id="sheet-one"><div class="stamp">معتمد</div><div class="sheet-in">' +
+    '<div class="one-h"><div class="k">ملف مغلق · ورقة واحدة</div><div class="t">' + esc(d.title).slice(0,40) + '</div><div class="s">' + esc(d.subtitle).slice(0,80) + '</div></div>' +
+    (firstRule ? '<div class="one-quote">«' + esc(firstRule).slice(0,160) + '»</div>' : '') +
+    '<div class="one-blocks">' + blocks + '</div>' +
+    (nums ? '<div class="one-nums">' + nums + '</div>' : '') +
+    '<div class="one-close"><div class="l">الملف: ' + esc(state.name) + '</div><div class="r">' + ar(state.pages) + ' صفحة · ملخص آلي</div></div>' +
+    '</div></div>';
+}
+
+function stageBlock(title, id, html, actions){
+  return '<section class="stage noprint"><h3>' + title + '</h3>' +
+    '<div class="scroller" id="sc-' + id + '">' + html + '</div>' +
+    '<div class="acts">' + actions + '</div></section>';
+}
+
+function renderAll(d){
+  var out = $('out');
+  out.innerHTML =
+    stageBlock('الملخص المنظم', 'sum', renderSummary(d),
+      '<button class="primary sm" data-act="pdf" data-t="sheet-sum" data-n="ملخص">تنزيل PDF</button>' +
+      '<button class="ghost sm" data-act="png" data-t="sheet-sum" data-n="ملخص">تنزيل PNG</button>') +
+    stageBlock('الخريطة الذهنية', 'mind', renderMind(d),
+      '<button class="primary sm" data-act="png" data-t="sheet-mind" data-n="خريطة">تنزيل PNG</button>' +
+      '<button class="ghost sm" data-act="pdf" data-t="sheet-mind" data-n="خريطة">تنزيل PDF</button>') +
+    stageBlock('الإنفوجرافيك', 'info', renderInfo(d),
+      '<button class="primary sm" data-act="png" data-t="sheet-info" data-n="إنفوجرافيك">تنزيل PNG</button>' +
+      '<button class="ghost sm" data-act="pdf" data-t="sheet-info" data-n="إنفوجرافيك">تنزيل PDF</button>') +
+    stageBlock('الورقة الواحدة', 'one', renderOne(d),
+      '<button class="primary sm" data-act="png" data-t="sheet-one" data-n="ورقة">تنزيل PNG</button>' +
+      '<button class="ghost sm" data-act="pdf" data-t="sheet-one" data-n="ورقة">تنزيل PDF</button>' +
+      '<button class="ghost sm" data-act="print">طباعة</button>');
+  fitSheets();
+}
+
+/* scale each 900px sheet to the viewport width, without changing capture size */
+function fitSheets(){
+  var w = document.querySelector('.scroller');
+  var avail = (w ? w.clientWidth : window.innerWidth) - 20;
+  var scale = Math.min(1, avail / 900);
+  Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function(el){
+    var h = el.getBoundingClientRect().height || el.offsetHeight;
+    el.style.transform = 'scale(' + scale + ')';
+    el.style.marginBottom = (-1 * (1 - scale) * (el.offsetHeight)) + 'px';
+    var box = el.parentElement;
+    if (box) box.style.height = '';
+  });
+}
+
+/* ---------------- downloads ---------------- */
+function capture(el){
+  return html2canvas(el, { scale:2, backgroundColor:null, useCORS:true, logging:false, windowWidth:900,
+    width:900, height:el.offsetHeight }).then(function(canvas){ return canvas; });
+}
+
+function saveBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+
+function doPng(target, label){
+  var el = document.getElementById(target);
+  if (!el) return;
+  var prev = el.style.transform;
+  el.style.transform = 'none';
+  capture(el).then(function(canvas){
+    el.style.transform = prev;
+    canvas.toBlob(function(b){ saveBlob(b, 'malaff-' + label + '.png'); }, 'image/png');
+  }).catch(function(e){ showErr('فشل توليد الصورة: ' + e.message); el.style.transform = prev; });
+}
+
+function doPdf(target, label){
+  var el = document.getElementById(target);
+  if (!el) return;
+  var prev = el.style.transform;
+  el.style.transform = 'none';
+  capture(el).then(function(canvas){
+    el.style.transform = prev;
+    var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    var pdf = new jsPDF({ unit:'pt', format:'a4', compress:true });
+    var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    var margin = 18;
+    var imgW = pw - margin*2;
+    var ratio = canvas.width / imgW;
+    var pageSliceH = Math.floor((ph - margin*2) * ratio);
+    var y = 0, first = true;
+    while (y < canvas.height){
+      var sliceH = Math.min(pageSliceH, canvas.height - y);
+      var c2 = document.createElement('canvas');
+      c2.width = canvas.width; c2.height = sliceH;
+      var ctx = c2.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c2.width,c2.height);
+      ctx.drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+      if (!first) pdf.addPage();
+      pdf.addImage(c2.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, sliceH / ratio);
+      first = false; y += sliceH;
+    }
+    pdf.save('malaff-' + label + '.pdf');
+  }).catch(function(e){ showErr('فشل توليد الـPDF: ' + e.message); el.style.transform = prev; });
+}
+
+/* ---------------- ui wiring ---------------- */
+function showErr(m){ var e=$('err'); e.textContent=m; e.classList.remove('hidden'); }
+function clearErr(){ $('err').classList.add('hidden'); }
+function setBusy(b, txt){
+  state.busy = b;
+  $('go').disabled = b || !state.text;
+  $('go').textContent = b ? (txt || 'جاري التحليل…') : 'حلّل وطلّع الأربع مخرجات';
+}
+
+$('prov').addEventListener('change', function(){
+  var p = this.value;
+  $('keyWrap').classList.toggle('hidden', p === 'local');
+  var saved = localStorage.getItem('malaff_key_' + p);
+  $('key').value = saved || '';
+  $('keyHint').textContent = p === 'local'
+    ? 'الوضع المحلي: لا مفتاح ولا إنترنت. الاستخراج من شكل النص، أقل دقة من النموذج.'
+    : (p === 'groq'
+      ? 'المفتاح بيتخزن في متصفحك فقط، وبيتبعت لـ api.groq.com وبس. لو المتصفح منع الطلب (CORS) استخدم Gemini أو الوضع المحلي.'
+      : 'المفتاح بيتخزن في متصفحك فقط، وبيتبعت لـ generativelanguage.googleapis.com وبس.');
+});
+$('key').addEventListener('change', function(){
+  var p = $('prov').value;
+  if (p !== 'local' && this.value.trim()) localStorage.setItem('malaff_key_' + p, this.value.trim());
+});
+
+var drop = $('drop');
+drop.addEventListener('click', function(){ $('file').click(); });
+['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('on'); }); });
+['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('on'); }); });
+drop.addEventListener('drop', function(e){
+  var f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+$('file').addEventListener('change', function(){ if (this.files && this.files[0]) loadFile(this.files[0]); });
+
+function loadFile(f){
+  clearErr();
+  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf'){ showErr('الملف لازم يكون PDF.'); return; }
+  state.name = f.name; state.text = ''; state.data = null; $('out').innerHTML = '';
+  $('dropTxt').textContent = 'بيقرأ: ' + f.name;
+  $('meta').classList.add('hidden');
+  setBusy(true, 'بيستخرج النص…');
+  var reader = new FileReader();
+  reader.onload = function(){
+    extractPdf(new Uint8Array(reader.result)).then(function(res){
+      state.pages = res.pages; state.chars = res.text.length; state.text = res.text;
+      if (res.text.replace(/\s/g,'').length < 40){
+        showErr('النص المستخرج شبه فاضي. الملف يمكن يكون صور ممسوحة (سكانر) ومحتاج OCR قبل كده.');
+      }
+      $('meta').textContent = 'تمام: ' + ar(res.pages) + ' صفحة، ' + ar(res.text.length) + ' حرف مستخرج.';
+      $('meta').classList.remove('hidden');
+      setBusy(false);
+    }).catch(function(e){
+      showErr('مقدرتش أقرأ الـPDF: ' + e.message);
+      setBusy(false);
+    });
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+$('go').addEventListener('click', function(){
+  clearErr();
+  var prov = $('prov').value, key = $('key').value.trim();
+  if (prov !== 'local' && !key){ showErr('محتاج مفتاح للمزوّد المختار، أو اختار الوضع المحلي.'); return; }
+  setBusy(true, prov === 'local' ? 'بيبني المخرجات…' : 'بيحلّل بالنموذج…');
+  var job = prov === 'local' ? Promise.resolve(normalize(localStructure(state.text)))
+    : aiStructure(state.text, prov, key).catch(function(e){
+        showErr('النموذج فشل (' + e.message + '). عملتلك نسخة بالوضع المحلي، وجرّب المفتاح تاني بعد كده.');
+        return normalize(localStructure(state.text));
+      });
+  job.then(function(d){
+    state.data = d;
+    renderAll(d);
+    setBusy(false);
+    $('out').scrollIntoView({ behavior:'smooth', block:'start' });
+  }).catch(function(e){
+    showErr('فشل التحليل: ' + e.message);
+    setBusy(false);
+  });
+});
+
+$('reset').addEventListener('click', function(){
+  state = { name:'', pages:0, chars:0, text:'', data:null, busy:false };
+  $('out').innerHTML = ''; $('file').value = '';
+  $('dropTxt').textContent = 'اسحب الـPDF هنا أو اضغط للاختيار';
+  $('meta').classList.add('hidden'); clearErr(); setBusy(false);
+  $('go').disabled = true;
+});
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+  if (!b) return;
+  var act = b.getAttribute('data-act'), t = b.getAttribute('data-t'), n = b.getAttribute('data-n');
+  if (act === 'png') doPng(t, n);
+  else if (act === 'pdf') doPdf(t, n);
+  else if (act === 'print'){
+    document.querySelectorAll('.sheet').forEach(function(s){ s.classList.add('hidden'); });
+    var one = document.getElementById('sheet-one');
+    if (one) one.classList.remove('hidden');
+    window.print();
+    document.querySelectorAll('.sheet').forEach(function(s){ s.classList.remove('hidden'); });
+  }
+});
+
+window.addEventListener('resize', function(){ if (state.data) fitSheets(); });
+$('prov').dispatchEvent(new Event('change'));
+
+/* ---------------- self test (?selftest=1) ---------------- */
+(function(){
+  var q = new URLSearchParams(location.search);
+  if (q.get('selftest') !== '1') return;
+  var log = [];
+  function put(s){ log.push(s); var box = document.getElementById('selftest'); if (!box){ box = document.createElement('pre'); box.id='selftest'; box.style.cssText='background:#000;color:#0f0;padding:10px;font-size:11px;white-space:pre-wrap;direction:ltr;text-align:left'; document.body.appendChild(box);} box.textContent = log.join('\n'); }
+  put('selftest start');
+  fetch(q.get('pdf') || '../MALAFF_PRODUCTION_GUIDE-a972463b.pdf').then(function(r){ return r.arrayBuffer(); })
+    .then(function(buf){
+      put('pdf bytes ' + buf.byteLength);
+      return extractPdf(new Uint8Array(buf));
+    })
+    .then(function(res){
+      put('pages ' + res.pages + ' chars ' + res.text.length);
+      put('head: ' + res.text.slice(0,120).replace(/\n/g,' | '));
+      state.name = 'selftest.pdf'; state.pages = res.pages; state.text = res.text;
+      var d = normalize(localStructure(res.text));
+      state.data = d;
+      put('sections ' + d.sections.length + ' axes ' + d.axes.length + ' rules ' + d.rules.length + ' numbers ' + d.numbers.length);
+      renderAll(d);
+      put('rendered sheets ' + document.querySelectorAll('.sheet').length);
+      return new Promise(function(res){ setTimeout(res, 600); });
+    })
+    .then(function(){
+      var el = document.getElementById('sheet-mind');
+      put('mind height ' + el.offsetHeight);
+      return capture(el);
+    })
+    .then(function(c){
+      put('png mind ' + c.width + 'x' + c.height);
+      var el2 = document.getElementById('sheet-sum');
+      return capture(el2).then(function(c2){ put('png sum ' + c2.width + 'x' + c2.height); return c2; });
+    })
+    .then(function(){
+      var jsPDF = (window.jspdf && window.jspdf.jsPDF);
+      put('jspdf ' + (!!jsPDF));
+      var pdf = new jsPDF({ unit:'pt', format:'a4' });
+      pdf.text('test', 20, 20);
+      put('pdf blob ' + pdf.output('blob').size);
+      put('SELFTEST OK');
+    })
+    .catch(function(e){ put('SELFTEST FAIL ' + e.message); });
+})();
+</script>
+</body>
+</html>
