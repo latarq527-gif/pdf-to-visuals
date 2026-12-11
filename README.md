@@ -1,77 +1,67 @@
-# من PDF إلى أربع مخرجات · PDF to Visuals
+# PDF to Visuals
 
-أداة عربية تعمل كلها جوه المتصفح: ترفع ملف PDF، فتطلع منه أربع مخرجات جاهزة للنشر — ملخص منظم، خريطة ذهنية، إنفوجرافيك، وورقة واحدة ملونة.
+**Turn a PDF into four publish-ready visuals: a structured summary, a mind map, an infographic and a printable one-pager, entirely inside the browser.**
 
-A single-file, browser-only tool that turns an Arabic (or mixed) PDF into four ready-to-publish visuals: a structured summary, a mind map, an infographic and a one-page sheet.
+No server, no upload, no build step, no account. One HTML file. Built Arabic-first: right-to-left layout, Arabic-Indic numerals and proper Arabic typography are the default, not an afterthought.
 
-**الملف الوحيد:** `index.html`. مفيش سيرفر، مفيش بناء، مفيش تثبيت.
-**One file:** `index.html`. No server, no build step, no install.
+[اقرأ بالعربي](README.ar.md)
 
----
+![The four outputs generated from a real 9-page production guide](preview.jpg)
 
-## عربي
+## What you get
 
-### بتعمل إيه
-- تقرأ نص الـPDF جوه الصفحة نفسها باستخدام pdf.js. **الملف مبيترفعش على أي سيرفر.**
-- تطلّع أربع مخرجات بتصميم عربي RTL، بخطوط Noto Kufi / Sans / Naskh:
-  1. **ملخص منظم** — الأقسام والقواعد الملزمة والأرقام المهمة.
-  2. **خريطة ذهنية** — محاور الأقسام بلون لكل محور.
-  3. **إنفوجرافيك** — أرقام وحدود ومسار عمل.
-  4. **ورقة واحدة** — ملخص ملون للطباعة أو للحفظ.
-- كل مخرج ليه زرار تنزيل: PNG للصور الثلاثة، و PDF للأربعة، وزرار طباعة للورقة الواحدة.
-
-### إزاي تستخدمها
-1. افتح `index.html` في أي متصفح حديث، على الموبايل أو اللابتوب.
-2. اختار المزوّد:
-   - **بدون مفتاح (استخراج محلي):** بيستخرج العناوين والقواعد والأرقام من شكل النص. مبيحتاجش إنترنت ولا مفتاح، ودقته أقل.
-   - **Groq** أو **Google Gemini:** استخراج أذكى بالعربي.
-3. الصق مفتاح الـAPI (لو اخترت مزوّد).
-4. ارفع الـPDF واضغط «حلّل وطلّع الأربع مخرجات».
-
-### المفتاح والخصوصية
-- المفتاح بيتخزن في `localStorage` بتاع متصفحك **وبس**.
-- المفتاح بيتبعت للمزوّد اللي تختاره، ومش بيتبعت لأي مكان تاني.
-- نص الملف بيتبعت للمزوّد بس في وضع Groq أو Gemini. في الوضع المحلي مفيش أي اتصال شبكة بالملف.
-- مفيش تحليلات، مفيش كوكيز تتبّع، مفيش سيرفر بيعدّي عليه المحتوى.
-
-### المزوّدون
-| المزوّد | الموديل | ملاحظة |
+| Output | What it holds | Download |
 | --- | --- | --- |
-| Groq | `llama-3.3-70b-versatile` | طبقة مجانية. لو المتصفح منع الطلب (CORS) هتلاقي رسالة واضحة والأداة بترجع للوضع المحلي. |
-| Google Gemini | `gemini-2.0-flash` | طبقة مجانية، بتقبل الطلبات من المتصفح. |
-| بدون مفتاح | — | استخراج محلي، بدون إنترنت. |
+| Structured summary | Sections, binding rules, key numbers | PNG, PDF |
+| Mind map | The document's sections grouped into colour-coded axes | PNG, PDF |
+| Infographic | Headline numbers, the working steps, the hard rules, warnings | PNG, PDF |
+| One-pager | A printable sheet: title, one quote, four blocks, numbers strip | PNG, PDF, print |
 
-### حدود معروفة
-- الملف لازم يكون PDF نصي. الصفحات الممسوحة بالاسكانر محتاجة OCR قبل كده.
-- النص المستخرج بيتقص عند حوالي ٢٦ ألف حرف في وضع المزوّد.
-- الاستخراج آلي: راجع الأرقام والقواعد قبل النشر.
-- الخطوط ومكتبات pdf.js و html2canvas و jsPDF بتتحمّل من CDN، فمحتاج إنترنت أول مرة.
+Every output renders live on the page at full resolution and downloads as a file. Nothing is rendered on a server.
 
----
+## Try it
 
-## English
+Hosted, no install: **https://latarq527-gif.github.io/pdf-to-visuals/**
 
-### What it does
-- Extracts PDF text in the page with pdf.js. **The file is never uploaded to any server.**
-- Renders four Arabic RTL outputs with the Noto Kufi / Sans / Naskh families: a structured summary, a mind map, an infographic and a one-page sheet.
-- Every output downloads: PNG for the three visuals, PDF for all four, plus print for the one-pager.
+Or run it yourself: download `index.html` and open it in any modern browser. That is the whole install.
 
-### Use it
-1. Open `index.html` in any modern browser, on a phone or a laptop.
-2. Pick a provider: no-key local extraction (offline, shape-based, less precise), Groq, or Google Gemini.
-3. Paste an API key if you picked a provider.
-4. Drop a PDF and press the generate button.
+### Steps
 
-### Key and privacy
-- The key is stored in your browser's `localStorage` only, and sent to the provider you picked and nowhere else.
-- The document text reaches a provider only in Groq or Gemini mode. Local mode makes no network call with your file.
-- No analytics, no tracking cookies, no server in the middle.
+1. Get a free Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Paste it into the first field and press save. It is stored in your browser's `localStorage` and sent to Google only.
+3. Drop a PDF in. The text is extracted in the page with pdf.js.
+4. Press generate. Four outputs appear, each with its own download buttons.
 
-### Known limits
-- Needs a text-based PDF. Scanned pages require OCR first.
-- Text is truncated at about 26,000 characters in provider mode.
-- Extraction is automatic: check numbers and rules before you publish anything.
-- Fonts and the three libraries load from a CDN, so the first run needs internet.
+## Providers
+
+| Provider | Model | Notes |
+| --- | --- | --- |
+| Google Gemini (default) | `gemini-2.0-flash` | Free tier. Accepts browser-origin requests. Best structure quality. |
+| Groq | `llama-3.3-70b-versatile` | Free tier. Some browsers may block the call; the app says so and falls back. |
+| No key | none | Local shape-based extraction. Offline, rough, useful for a quick look. |
+
+## Privacy
+
+- The PDF never leaves the browser. Extraction happens in the page.
+- The API key lives in `localStorage` and goes to the chosen provider and nowhere else.
+- Document text reaches a provider only in Gemini or Groq mode. No-key mode makes no network call with your document.
+- No analytics, no tracking, no backend, no cookies of its own.
+
+## Limitations
+
+- **Text PDFs only.** Scanned pages need OCR first. The app tells you when it extracts almost nothing.
+- **About 26,000 characters reach the model.** Longer documents are truncated, so later sections can be missed.
+- **The no-key mode is a rough fallback.** It guesses structure from line shape, so it misreads some numbers and rules. Use it to preview, not to publish.
+- **AI output needs a human read.** Numbers, rules and warnings should be checked before anything goes out.
+- **First run needs internet.** Fonts and the three libraries (pdf.js, html2canvas, jsPDF) load from a CDN.
+
+## How it works
+
+1. **Extract.** pdf.js pulls text per page, grouping items into lines by position, so RTL order survives.
+2. **Structure.** The text goes to Gemini or Groq with a strict JSON schema, or to the local heuristic in no-key mode.
+3. **Render.** The JSON fills four HTML templates with Arabic fonts and RTL layout.
+4. **Export.** html2canvas captures each sheet at 2x, and jsPDF packs the capture into a paginated PDF.
 
 ## Licence
-MIT. See `LICENSE`.
+
+MIT. See [LICENSE](LICENSE).
