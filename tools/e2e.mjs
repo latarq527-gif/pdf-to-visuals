@@ -159,7 +159,7 @@ async function main() {
   let expected = {};
   try { expected = JSON.parse(await readFile(join(ROOT, "fixtures", "expected.json"), "utf8")); }
   catch { console.log("note: fixtures/expected.json missing, run tools/check_fixtures.py check first"); }
-  const required = ["workshop.pdf", "workshop.docx", "workshop.pptx", "long.pdf", "long.docx", "english.docx", "untrusted.docx", "legacy.doc"];
+  const required = ["workshop.pdf", "workshop.docx", "workshop.pptx", "long.pdf", "long.docx", "english.docx", "untrusted.docx", "legacy.doc", "series.docx"];
   const missing = [];
   for (const f of required) {
     try { await readFile(join(ROOT, "fixtures", f)); } catch { missing.push(f); }
@@ -217,6 +217,12 @@ async function main() {
       check(`${file}: numbers found`, st.data && st.data.numbers > 0, `numbers=${st.data && st.data.numbers}`);
       check(`${file}: dates found`, st.data && st.data.dates > 0, `dates=${st.data && st.data.dates}`);
       check(`${file}: sections carry a source`, st.data && st.data.sectionsWithSrc > 0, `withSrc=${st.data && st.data.sectionsWithSrc}`);
+      if (file === "workshop.docx") {
+        // four different metrics that happen to be numbers: cards, never a chart
+        check("workshop.docx: no misleading comparison chart", st.data && st.data.comparisons === 0, `comparisons=${st.data && st.data.comparisons}`);
+        const bars = await s.ev("!!document.querySelector('#sheet-info .bars')");
+        check("workshop.docx: infographic draws no bars", bars === false, `bars=${bars}`);
+      }
       await s.shot(`${shotPrefix}-summary.png`, "#sheet-sum");
       await s.shot(`${shotPrefix}-numbers.png`, "#sheet-nums");
       await s.shot(`${shotPrefix}-outline.png`, "#sheet-outline");
@@ -315,6 +321,19 @@ async function main() {
       const showsText = await s.ev("document.getElementById('sheet-sum').textContent.indexOf('window.__xss=1') > -1");
       check("untrusted.docx: payload shown as plain text", showsText === true, "");
       await s.shot("untrusted-summary.png", "#sheet-sum");
+    }
+
+    // ---- 9b like-for-like series is charted ----
+    {
+      const st = await loadFixture("series.docx");
+      check("series.docx: eight outputs", st.sheets === 8, `sheets=${st.sheets}`);
+      check("series.docx: comparisons found", st.data && st.data.comparisons >= 2, `comparisons=${st.data && st.data.comparisons}`);
+      const biggest = await s.ev("Math.max.apply(null, (state.data.comparisons || []).map(c => c.items.length))");
+      check("series.docx: repeated-metric series has several points", biggest >= 3, `largest group=${biggest}`);
+      const bars = await s.ev("!!document.querySelector('#sheet-info .bars')");
+      check("series.docx: infographic draws the bars", bars === true, `bars=${bars}`);
+      await s.shot("series-infographic.png", "#sheet-info");
+      await s.shot("series-numbers.png", "#sheet-nums");
     }
 
     // ---- 10 exports still work ----
