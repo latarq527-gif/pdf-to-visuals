@@ -76,11 +76,33 @@ AR_SECTIONS = [
         "٥. استخدم ٣ صور مصغرة مختلفة للاختبار.",
     ]),
 ]
-AR_TABLE = (["البند", "الحد الأدنى", "الحد الأعلى"],
-            [["المسافة بين الشتلات (سم)", "٣٠", "٤٠"],
-             ["الري (لتر)", "٣", "٥"],
-             ["صور الجلسة", "٢", "٤"],
-             ["أدوات الورشة", "٤", "٦"]])
+# one value per item on purpose: these are four different metrics, so the tool must
+# show them as number cards and never draw a comparison chart out of them
+AR_TABLE = (["البند", "القيمة"],
+            [["المسافة بين الشتلات (سم)", "٤٠"],
+             ["الري (لتر)", "٥"],
+             ["صور الجلسة", "٤"],
+             ["أدوات الورشة", "٦"]])
+
+# A document that really does contain a like-for-like series: the same sentence
+# repeated with three different values, plus a table row with before/after numbers.
+SERIES_TITLE = "سجل جلسات الحديقة - ٢٠٢٦"
+SERIES_BLOCKS = [
+    ("title", SERIES_TITLE),
+    ("p", "هذا سجل قصير لجلسات الورشة، وفيه قياسات متكررة لنفس البند ومقارنات قبل وبعد."),
+    ("h1", "أولًا: قياسات التربة"),
+    ("p", "يجب أن تكون المسافة بين الشتلات ٣٠ سم في التربة الرملية."),
+    ("p", "يجب أن تكون المسافة بين الشتلات ٤٠ سم في التربة الطينية."),
+    ("p", "يجب أن تكون المسافة بين الشتلات ٢٠ سم في الأصص الصغيرة."),
+    ("h1", "ثانيًا: الحضور والتوثيق"),
+    ("p", "سجّلنا ١٢ حاضرًا في الجلسة الأولى."),
+    ("p", "صوّرنا ٤ صور لكل جلسة، والمراجعة كل ١٤ يومًا."),
+    ("h1", "ثالثًا: مقارنة قبل وبعد"),
+    ("table", (["البند", "قبل", "بعد"],
+               [["عدد الصور لكل جلسة", "٤", "٦"],
+                ["عدد الأدوات المستخدمة", "٣", "٥"]])),
+    ("p", "ملاحظة: أي رقم في الجدول معتمد ومقاس في الجلسة نفسها."),
+]
 
 LONG_LAST_TITLE = "القسم الأربعون: آخر قسم في الملف"
 LONG_LAST_LINE = "هذه آخر فقرة في الملف ويجب أن تظهر في الملخص، وإلا يبقى الملخص ناقصًا."
@@ -273,7 +295,7 @@ def build():
     write_docx(os.path.join(OUT, "workshop.docx"), blocks)
 
     slides = [(AR_TITLE, [AR_INTRO])] + [(h, items) for h, items in AR_SECTIONS]
-    slides.append(("المقاسات المعتمدة", [f"{r[0]}: من {r[1]} إلى {r[2]}" for r in AR_TABLE[1]]))
+    slides.append(("المقاسات المعتمدة", [f"{r[0]}: {r[1]}" for r in AR_TABLE[1]]))
     slides.append(("ملاحظات وتحذيرات",
                    ["ملاحظة: أي مشكلة في الري تحتاج مراجعة كاملة للسجل.",
                     "تحذير: استخدام أدوات غير نظيفة قد يسبب مشكلة في الشتلات."]))
@@ -301,6 +323,8 @@ def build():
         en_blocks.extend(("p", it) for it in items)
     en_blocks.append(("table", EN_TABLE))
     write_docx(os.path.join(OUT, "english.docx"), en_blocks)
+
+    write_docx(os.path.join(OUT, "series.docx"), SERIES_BLOCKS)
 
     write_docx(os.path.join(OUT, "untrusted.docx"), [("p", p) for p in UNTRUSTED])
     with open(os.path.join(OUT, "legacy.doc"), "wb") as f:
