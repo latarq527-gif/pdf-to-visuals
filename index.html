@@ -733,27 +733,62 @@ function scanNumbers(doc){
   return out.slice(0, 80);
 }
 
-function buildComparisons(numbers){
-  var groups = {};
-  numbers.forEach(function(n){
-    if (!n.unitKey) return;
-    (groups[n.unitKey] = groups[n.unitKey] || []).push(n);
-  });
+/* A chart only makes sense for like-for-like numbers: the same metric measured
+   again, or one row of a table that carries several numbers for the same item.
+   Two numbers that merely share a unit (photos per session vs thumbnails for a
+   test) are NOT comparable, so they stay as separate number cards. */
+function metricKey(label){
+  var s = String(label || '');
+  var m = s.match(/^([^0-9\u0660-\u0669]{6,90})[0-9\u0660-\u0669]/);
+  if (!m) return '';
+  return normKey(m[1]).slice(0, 70);
+}
+
+function buildComparisons(doc, numbers){
   var out = [];
-  Object.keys(groups).forEach(function(k){
-    var g = groups[k];
-    if (g.length < 2) return;
-    var max = 0;
-    g.forEach(function(n){ if (n.num > max) max = n.num; });
-    if (!max) return;
-    out.push({
-      unit: g[0].unit || k,
-      items: g.slice(0, 6).map(function(n){
-        return { label: n.label.slice(0, 60), value: n.value, pct: Math.round((n.num / max) * 100), src: n.src };
-      })
+
+  /* 1) an explicit table row with several numbers for the same item (min/max, before/after) */
+  (doc.tables || []).forEach(function(t){
+    var rows = (t.rows || []).filter(function(r){ return r && r.length > 1; });
+    if (rows.length < 2) return;
+    var header = rows[0] || [];
+    rows.slice(1).forEach(function(r){
+      var nums = [];
+      for (var i = 1; i < r.length; i++){
+        var cell = String(r[i] == null ? '' : r[i]).trim();
+        var v = toNumber(cell.replace(/[^\d.,\u0660-\u0669-]/g, ''));
+        if (cell && v !== null) nums.push({ label: String(header[i] || '').slice(0, 40), value: cell, num: v, src: t.unit || null });
+      }
+      if (nums.length < 2) return;
+      var max = Math.max.apply(null, nums.map(function(n){ return n.num; }));
+      nums.forEach(function(n){ n.pct = max ? Math.round((n.num / max) * 100) : 0; });
+      out.push({ unit: String(r[0] || 'صف').slice(0, 40), items: nums, source: 'table' });
     });
   });
-  return out.slice(0, 6);
+
+  /* 2) the same metric sentence repeated with different values */
+  var groups = {};
+  (numbers || []).forEach(function(n){
+    var k = metricKey(n.label);
+    if (!k || k.length < 8) return;
+    (groups[k] = groups[k] || []).push(n);
+  });
+  Object.keys(groups).forEach(function(k){
+    var seen = {}, items = [];
+    groups[k].forEach(function(n){
+      var key = String(n.num);
+      if (seen[key]) return;
+      seen[key] = 1;
+      items.push({ label: n.label.slice(0, 60), value: n.value + (n.unit ? ' ' + n.unit : ''), num: n.num, src: n.src });
+    });
+    if (items.length < 2) return;
+    var max = Math.max.apply(null, items.map(function(i){ return i.num; }));
+    items.forEach(function(i){ i.pct = max ? Math.round((i.num / max) * 100) : 0; });
+    var title = (k.split(' ').slice(0, 5).join(' ') || 'مقارنة');
+    out.push({ unit: title, items: items.slice(0, 6), source: 'text' });
+  });
+
+  return out.slice(0, 4);
 }
 
 function scanDates(doc){
@@ -878,7 +913,7 @@ function localStructure(doc){
     sections: sections,
     rules: rules,
     numbers: numbers,
-    comparisons: buildComparisons(numbers),
+    comparisons: buildComparisons(doc, numbers),
     warnings: warnings,
     steps: steps,
     dates: scanDates(doc),
@@ -1185,7 +1220,7 @@ function mergeParts(parts, doc, failures){
     warnings: warnings.slice(0, 10),
     steps: steps.slice(0, 24),
     numbers: numbers,
-    comparisons: buildComparisons(numbers),
+    comparisons: buildComparisons(doc, numbers),
     dates: scanDates(doc),
     quotes: scanQuotes(doc),
     source: 'ai',
@@ -1671,7 +1706,7 @@ $('go').addEventListener('click', function(){
   job.then(function(res){
     if (token !== state.token) return;
     var data = res.data;
-    data.comparisons = buildComparisons(data.numbers || []);
+    data.comparisons = buildComparisons(doc, data.numbers || []);
     var cov = computeCoverage(doc, data);
     state.data = data; state.coverage = cov;
     setProgress(88, 'بيرسم المخرجات', '');
