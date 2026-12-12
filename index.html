@@ -443,43 +443,175 @@ function providerError(status, body){
   return 'المزوّد رجّع خطأ ' + status + ': ' + msg;
 }
 
-function aiStructure(text, provider, key){
-  var prompt = buildPrompt(text);
-  var url, body, headers = { 'Content-Type':'application/json' };
-  if (provider === 'groq'){
-    url = 'https://api.groq.com/openai/v1/chat/completions';
-    headers['Authorization'] = 'Bearer ' + key;
-    body = { model:'llama-3.3-70b-versatile', temperature:0.2, response_format:{ type:'json_object' },
-      messages:[{ role:'system', content:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.' },{ role:'user', content: prompt }] };
-  } else {
-    url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key);
-    body = { contents:[{ parts:[{ text:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.\n\n' + prompt }] }],
-      generationConfig:{ temperature:0.2, responseMimeType:'application/json' } };
-  }
+/* Google retires model names and the API starts answering 404 "no longer
+   available" (that is what happened to gemini-2.0-flash). So we keep a priority
+   list of current free-tier models, try them in order, remember the one that
+   worked, and if every name in the list is gone we ask the API itself which
+   models this key can actually use. */
+var GEMINI_MODEL_PRIORITY = [
+  'gemini-3.8-flash',        /* Google's own replacement for the removed 2.0-flash */
+  'gemini-4-hydrogen',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-2.0-flash'
+];
+
+function geminiModelOrder(){
+  var saved = lsGet('malaff_gemini_model') || '';
+  var order = GEMINI_MODEL_PRIORITY.slice();
+  if (saved) order = [saved].concat(order.filter(function(m){ return m !== saved; }));
+  return order;
+}
+
+function geminiUrl(model, key){
+  return 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+}
+
+/* is this failure about the model itself, so another model may work? */
+function isModelProblem(status, message){
+  if (status === 404 || status === 403 || status === 429 || status >= 500) return true;
+  return /no longer available|not found|is not available|not supported|does not support|unsupported|deprecated|not enabled|no access/i.test(message || '');
+}
+
+function providerMessage(body){
+  try { var j = JSON.parse(body); return (j.error && j.error.message) || j.message || ''; } catch(e){}
+  return String(body || '').replace(/\s+/g,' ').slice(0,180);
+}
+
+function fetchJson(url, body){
   var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   var timer = ctl ? setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 90000) : null;
   function stop(){ if (timer) clearTimeout(timer); }
-  return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
-    .catch(function(e){
+  var opts = { signal: ctl ? ctl.signal : undefined };
+  if (body){ opts.method = 'POST'; opts.headers = { 'Content-Type':'application/json' }; opts.body = JSON.stringify(body); }
+  return fetch(url, opts).catch(function(e){
+    stop();
+    if (e && e.name === 'AbortError'){ var t = new Error('المزوّد مردش خلال ٩٠ ثانية.'); t.status = 0; throw t; }
+    var n = new Error('مقدرتش أوصل للمزوّد (' + msgOf(e) + '). يمكن الإنترنت مقطوع أو المتصفح منع الطلب (CORS).');
+    n.status = 0; n.network = true; throw n;
+  }).then(function(r){
+    if (!r.ok) return r.text().then(function(t){
       stop();
-      if (e && e.name === 'AbortError') throw new Error('المزوّد مردش خلال ٩٠ ثانية.');
-      throw new Error('مقدرتش أوصل للمزوّد (' + msgOf(e) + '). يمكن الإنترنت مقطوع أو المتصفح منع الطلب (CORS).');
-    })
-    .then(function(r){
-      if (!r.ok) return r.text().then(function(t){ stop(); throw new Error(providerError(r.status, t)); });
-      return r.json();
-    })
-    .then(function(j){
-      stop();
-      var raw = provider === 'groq'
-        ? (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
-        : (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text);
-      if (!raw) throw new Error('رد المزوّد فاضي.');
-      var s = String(raw).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-      var a = s.indexOf('{'), b = s.lastIndexOf('}');
-      if (a < 0 || b < 0) throw new Error('الرد مش JSON.');
-      return normalize(JSON.parse(s.slice(a, b+1)));
+      var msg = providerMessage(t);
+      var err = new Error(providerError(r.status, t));
+      err.status = r.status;
+      err.providerMessage = msg;
+      err.modelProblem = isModelProblem(r.status, msg + ' ' + t);
+      throw err;
     });
+    return r.json().then(function(j){ stop(); return j; });
+  });
+}
+
+function parseModelJson(raw){
+  var s = String(raw).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  var a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < 0) throw new Error('الرد مش JSON.');
+  return normalize(JSON.parse(s.slice(a, b+1)));
+}
+
+function geminiAttempt(model, prompt, key){
+  var body = { contents:[{ parts:[{ text:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.\n\n' + prompt }] }],
+    generationConfig:{ temperature:0.2, responseMimeType:'application/json' } };
+  return fetchJson(geminiUrl(model, key), body).then(function(j){
+    var cand = j.candidates && j.candidates[0];
+    var raw = cand && cand.content && cand.content.parts && cand.content.parts[0] && cand.content.parts[0].text;
+    if (!raw){
+      var reason = cand && cand.finishReason;
+      throw new Error('رد المزوّد فاضي' + (reason ? ' (' + reason + ')' : '') + '.');
+    }
+    return parseModelJson(raw);
+  });
+}
+
+/* ask the API which models this key can use, newest flash first */
+function discoverGeminiModels(key){
+  return fetchJson('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' + encodeURIComponent(key), null)
+    .then(function(j){
+      var list = (j.models || []).map(function(m){
+        var name = String(m.name || '').replace(/^models\//, '');
+        var methods = m.supportedGenerationMethods || [];
+        return { name: name, usable: methods.indexOf('generateContent') > -1 };
+      }).filter(function(m){
+        return m.usable && /^gemini-/.test(m.name) && !/image|tts|live|audio|embedding|transcribe|omni|genie|nano|veo|vision/i.test(m.name);
+      });
+      list.sort(function(a,b){ return modelScore(b.name) - modelScore(a.name); });
+      return list.map(function(m){ return m.name; }).slice(0, 6);
+    })
+    .catch(function(){ return []; });
+}
+
+function modelScore(name){
+  var m = name.match(/^gemini-(\d+(?:\.\d+)?)/);
+  var v = m ? parseFloat(m[1]) : 0;
+  if (/flash/.test(name)) v += 0.5;
+  if (/lite/.test(name)) v += 0.1;
+  if (/preview|exp/.test(name)) v -= 0.2;
+  return v;
+}
+
+function geminiStructure(text, key, onTry){
+  var prompt = buildPrompt(text);
+  var queue = geminiModelOrder();
+  var tried = [];
+  var discovered = false;
+  var lastErr = null;
+
+  function step(){
+    if (!queue.length){
+      if (!discovered){
+        discovered = true;
+        if (onTry) onTry(null, tried.slice());
+        return discoverGeminiModels(key).then(function(list){
+          queue = list.filter(function(m){ return tried.indexOf(m) === -1; });
+          return step();
+        });
+      }
+      var e = new Error('مفيش موديل Gemini شغال. جرّبت: ' + tried.join('، ') + (lastErr ? '. آخر خطأ: ' + msgOf(lastErr) : ''));
+      e.tried = tried.slice();
+      e.allFailed = true;
+      throw e;
+    }
+    var model = queue.shift();
+    tried.push(model);
+    if (onTry) onTry(model, tried.slice());
+    return geminiAttempt(model, prompt, key).then(function(d){
+      lsSet('malaff_gemini_model', model);
+      return { data: d, model: model, tried: tried.slice() };
+    }, function(err){
+      lastErr = err;
+      if (err && err.modelProblem) return step();
+      err.message = 'الموديل ' + model + ' — ' + msgOf(err);
+      err.model = model;
+      err.tried = tried.slice();
+      throw err;
+    });
+  }
+  return step();
+}
+
+function groqStructure(text, key, onTry){
+  var prompt = buildPrompt(text);
+  var model = 'llama-3.3-70b-versatile';
+  if (onTry) onTry(model, [model]);
+  return fetchJson('https://api.groq.com/openai/v1/chat/completions', {
+    model: model, temperature: 0.2, response_format: { type:'json_object' },
+    messages: [{ role:'system', content:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.' }, { role:'user', content: prompt }]
+  }).catch(function(err){
+    err.message = 'الموديل ' + model + ' — ' + msgOf(err);
+    err.model = model;
+    throw err;
+  }).then(function(j){
+    var raw = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!raw) throw new Error('رد المزوّد فاضي.');
+    return { data: parseModelJson(raw), model: model, tried: [model] };
+  });
+}
+
+/* resolves to {data, model, tried}; model is null when the local structurer ran */
+function aiStructure(text, provider, key, onTry){
+  return provider === 'groq' ? groqStructure(text, key, onTry) : geminiStructure(text, key, onTry);
 }
 
 function normalize(d){
@@ -816,18 +948,22 @@ $('go').addEventListener('click', function(){
   setBusy(true, useLocal ? 'بيبني المخرجات…' : 'بيحلّل بـ' + provName(prov) + '…');
   setProgress(20, useLocal ? 'استخراج محلي من نص الملف' : 'بيكلم ' + provName(prov), useLocal ? '' : 'الطلب ممكن ياخد من ٥ لـ٣٠ ثانية');
   var job = useLocal
-    ? new Promise(function(resolve){ resolve(normalize(localStructure(state.text))); })
-    : aiStructure(state.text, prov, key).catch(function(e){
+    ? Promise.resolve({ data: normalize(localStructure(state.text)), model: null, tried: [] })
+    : aiStructure(state.text, prov, key, function(model, tried){
+        if (model) setProgress(25 + Math.min(45, tried.length * 8), 'بيجرب ' + model, 'محاولة ' + ar(tried.length) + ' من ' + ar(tried.length + 1));
+        else setProgress(70, 'بيدوّر على موديل متاح', 'الموديلات القديمة اتشالت من Google، فبنسأل الـAPI');
+      }).catch(function(e){
         showErr('النموذج فشل (' + msgOf(e) + '). النسخة اللي تحت محلية.');
-        return normalize(localStructure(state.text));
+        return { data: normalize(localStructure(state.text)), model: null, tried: (e && e.tried) || [], failed: true };
       });
-  job.then(function(d){
+  job.then(function(res){
     if (token !== state.token) return;
-    state.data = d;
+    state.data = res.data;
     setProgress(85, 'بيرسم الأربع مخرجات', '');
-    renderAll(d);
+    renderAll(res.data);
     setBusy(false);
-    doneProgress('تم', 'أربع مخرجات جاهزة تحت');
+    doneProgress('تم', res.model ? ('اتعملت بـ ' + res.model) : 'أربع مخرجات جاهزة تحت');
+    if (res.model) showNotice('اتعملت نسخة النموذج بـ ' + res.model + '.');
     try { $('out').scrollIntoView({ behavior:'smooth', block:'start' }); } catch(e){}
   }).catch(function(e){
     if (token !== state.token) return;
