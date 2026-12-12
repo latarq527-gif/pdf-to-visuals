@@ -36,7 +36,7 @@ Or run it yourself: download `index.html` and open it in any modern browser. Tha
 
 | Provider | Model | Notes |
 | --- | --- | --- |
-| Google Gemini (default) | `gemini-2.0-flash` | Free tier. Accepts browser-origin requests. Best structure quality. |
+| Google Gemini (default) | `gemini-3.8-flash`, then `gemini-4-hydrogen`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-2.0-flash` | Free tier. Accepts browser-origin requests. Best structure quality. The page tries this list in order, skips any model the API says is retired, and remembers the one that worked. |
 | Groq | `llama-3.3-70b-versatile` | Free tier. Some browsers may block the call; the app says so and falls back. |
 | No key | none | Local shape-based extraction. Offline, rough, useful for a quick look. |
 
