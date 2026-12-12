@@ -136,6 +136,19 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
   .scroller{border:0;padding:0;overflow:visible}
   .sheet{transform:none !important;page-break-after:always}
 }
+/* ---- progress / notices / placeholder ---- */
+.prog{margin:10px 0 0;background:#101710;border:1px solid #2c3a2f;border-radius:12px;padding:10px 12px}
+.prog.hidden{display:none}
+.prog-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#dfe8da;font-weight:600}
+.prog-bar{margin:8px 0 0;height:8px;border-radius:99px;background:#1c241d;overflow:hidden}
+.prog-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .25s ease}
+.prog-detail{font-size:11.5px;color:#93a091;margin-top:6px;min-height:14px}
+.notice{color:#e8d9a4;font-size:13px;margin:8px 0 0;white-space:pre-wrap;line-height:1.7}
+.notice.hidden{display:none}
+.ph{border:1px dashed #33402f;border-radius:14px;padding:22px 16px;text-align:center;color:#a9b4a6;font-size:14px}
+.ph span{display:block;font-size:12px;color:#7f8b7d;margin-top:6px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #3a463a;border-top-color:var(--gold2);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -198,6 +211,12 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
     </div>
     <p class="ok hidden" id="meta"></p>
     <p class="err hidden" id="err"></p>
+    <p class="notice hidden" id="notice"></p>
+    <div class="prog hidden" id="prog" role="status" aria-live="polite">
+      <div class="prog-top"><span id="progTxt">بيشتغل…</span><span id="progPct"></span></div>
+      <div class="prog-bar"><i id="progFill"></i></div>
+      <div class="prog-detail" id="progDetail"></div>
+    </div>
   </section>
 
   <main id="out" class="stage"></main>
@@ -212,41 +231,123 @@ var AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666',
 function ar(v){ return String(v).replace(/[0-9]/g, function(c){ return AR_DIGITS[+c]; }); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function $(id){ return document.getElementById(id); }
+function msgOf(e){ return (e && e.message) ? e.message : String(e); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 
-var state = { name:'', pages:0, chars:0, text:'', data:null, busy:false };
+var state = { name:'', pages:0, chars:0, text:'', data:null, busy:false, token:0 };
 
-/* ---------------- pdf.js ---------------- */
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+/* ---------------- visible progress + messages ---------------- */
+function setProgress(pct, label, detail){
+  var box = $('prog'); if (!box) return;
+  box.classList.remove('hidden');
+  var p = Math.max(0, Math.min(100, Math.round(pct)));
+  $('progFill').style.width = p + '%';
+  $('progTxt').innerHTML = '<span class="spin"></span>' + esc(label);
+  $('progPct').textContent = ar(p) + '٪';
+  $('progDetail').textContent = detail || '';
+}
+function doneProgress(label, detail){
+  var box = $('prog'); if (!box) return;
+  $('progFill').style.width = '100%';
+  $('progTxt').textContent = label || 'تم';
+  $('progPct').textContent = '١٠٠٪';
+  $('progDetail').textContent = detail || '';
+  setTimeout(function(){ if (!state.busy) box.classList.add('hidden'); }, 2500);
+}
+function hideProgress(){ var box = $('prog'); if (box) box.classList.add('hidden'); }
+function showErr(m){
+  var e = $('err');
+  e.textContent = m; e.classList.remove('hidden');
+  $('notice').classList.add('hidden');
+  try { e.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(err){}
+}
+function clearErr(){ $('err').classList.add('hidden'); $('err').textContent = ''; }
+function showNotice(m){ var n = $('notice'); n.textContent = m; n.classList.remove('hidden'); }
+function clearNotice(){ $('notice').classList.add('hidden'); $('notice').textContent = ''; }
+function renderPlaceholder(msg, sub){
+  $('out').innerHTML = '<section class="stage noprint"><div class="ph">' + esc(msg) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></section>';
 }
 
-function extractPdf(arrayBuffer){
-  return pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported:false }).promise.then(function(pdf){
-    var pages = [];
-    var chain = Promise.resolve();
-    for (var i=1; i<=pdf.numPages; i++){
-      (function(n){
-        chain = chain.then(function(){
-          return pdf.getPage(n).then(function(page){
-            return page.getTextContent().then(function(tc){
-              var rows = {};
-              tc.items.forEach(function(it){
-                var t = it.transform, y = Math.round(t[5]/4)*4;
-                (rows[y] = rows[y] || []).push({ x: t[4], s: it.str });
+/* ---------------- pdf.js ---------------- */
+var PDFJS_VERSION = '3.11.174';
+var PDFJS_SOURCES = [
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VERSION + '/build/pdf.min.js',
+  'https://unpkg.com/pdfjs-dist@' + PDFJS_VERSION + '/build/pdf.min.js'
+];
+var pdfjsLoading = null;
+
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    var s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ reject(new Error('فشل تحميل ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+/* the CDN script tag at the top of the page can fail (offline, blocked, flaky CDN).
+   Try the next source instead of dying silently. */
+function ensurePdfjs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfjsLoading) return pdfjsLoading;
+  var i = 0;
+  function next(){
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (i >= PDFJS_SOURCES.length){
+      throw new Error('مكتبة قراءة الـPDF (pdf.js) مش محمّلة. يمكن الإنترنت مقطوع أو الـCDN محجوب.');
+    }
+    var src = PDFJS_SOURCES[i++];
+    return loadScript(src).then(next, next);
+  }
+  pdfjsLoading = next().then(function(lib){
+    pdfjsLoading = null;
+    return lib;
+  }, function(err){
+    pdfjsLoading = null;
+    throw err;
+  });
+  return pdfjsLoading;
+}
+
+function extractPdf(arrayBuffer, onPage){
+  return ensurePdfjs().then(function(lib){
+    try { lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VERSION + '/build/pdf.worker.min.js'; } catch(e){}
+    return lib.getDocument({ data: arrayBuffer, isEvalSupported:false }).promise.then(function(pdf){
+      if (!pdf || !pdf.numPages) throw new Error('الملف مفتوح لكن عدد صفحاته صفر.');
+      var pages = [];
+      var chain = Promise.resolve();
+      for (var i=1; i<=pdf.numPages; i++){
+        (function(n){
+          chain = chain.then(function(){
+            return pdf.getPage(n).then(function(page){
+              return page.getTextContent().then(function(tc){
+                var rows = {};
+                (tc.items || []).forEach(function(it){
+                  if (!it || typeof it.str !== 'string') return;
+                  var t = it.transform, y = Math.round(t[5]/4)*4;
+                  (rows[y] = rows[y] || []).push({ x: t[4], s: it.str });
+                });
+                var ys = Object.keys(rows).map(Number).sort(function(a,b){ return b-a; });
+                var lines = ys.map(function(y){
+                  return rows[y].sort(function(a,b){ return b.x - a.x; }).map(function(o){ return o.s; }).join(' ').replace(/\s+/g,' ').trim();
+                }).filter(function(l){ return l.length; });
+                pages.push(lines.join('\n'));
+                if (onPage) { try { onPage(n, pdf.numPages, pages.join('\n\n').length); } catch(e){} }
               });
-              var ys = Object.keys(rows).map(Number).sort(function(a,b){ return b-a; });
-              var lines = ys.map(function(y){
-                return rows[y].sort(function(a,b){ return b.x - a.x; }).map(function(o){ return o.s; }).join(' ').replace(/\s+/g,' ').trim();
-              }).filter(function(l){ return l.length; });
-              pages.push(lines.join('\n'));
             });
           });
-        });
-      })(i);
-    }
-    return chain.then(function(){
-      return { pages: pdf.numPages, text: pages.join('\n\n') };
+        })(i);
+      }
+      return chain.then(function(){
+        return { pages: pdf.numPages, text: pages.join('\n\n') };
+      });
     });
+  }).catch(function(e){
+    if (e && /password/i.test(e.message || '')) throw new Error('الملف محمي بكلمة سر، فك الحماية الأول.');
+    if (e && e.name === 'InvalidPDFException') throw new Error('الملف مش PDF سليم.');
+    throw e;
   });
 }
 
@@ -254,8 +355,15 @@ function extractPdf(arrayBuffer){
 var RULE_HINTS = ['يجب','لازم','لا ','لايصح','لا يصح','ممنوع','تجنب','احرص','تأكد','شرط','قاعدة','ملاحظة','خلي بالك','حافظ','استخدم','اختبر','راجع','must','should','never','always','do not','don\u2019t','don\u0027t','ensure','avoid','required','only','cap','limit','no more than','make sure'];
 var NUM_RE = /([0-9\u0660-\u0669][0-9\u0660-\u0669.,\/:]*\s*(px|بكسل|ثانية|ثواني|ث|دقيقة|دقائق|د|ميغا|ميجا|بايت|كيلو|fps|LUFS|dB|صورة|صور|كلمة|كلمات|سطر|أسطر|مرة|مرات|%)?)/;
 
+/* split a line into sentences without a lookbehind regex (older Safari throws a
+   SyntaxError on those, which used to kill this whole script) */
+function splitSentences(s){
+  var parts = s.match(/[^.!؟]+[.!؟]*/g);
+  return parts ? parts : [s];
+}
+
 function localStructure(text){
-  var lines = text.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length>1; });
+  var lines = String(text || '').split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length>1; });
   var headRe = /^\s*(?:(?:القسم|البند|الفصل|الخطوة|المرحلة)\s*)?([0-9\u0660-\u0669]{1,2})\s*[\.\)\-–:]\s*(.{3,70})$/;
   var numbered = [], loose = [], seen = {};
   lines.forEach(function(l){
@@ -274,7 +382,7 @@ function localStructure(text){
   var rules = [], numbers = [], warnings = [];
   lines.forEach(function(l){
     if (rules.length < 12 && l.length > 12){
-      var parts = l.split(/(?<=[.!؟])\s+/);
+      var parts = splitSentences(l);
       parts.forEach(function(p){
         if (rules.length < 12 && p.length > 12 && p.length < 220 && RULE_HINTS.some(function(h){ return p.indexOf(h) > -1; })) rules.push(p.trim());
       });
@@ -325,6 +433,16 @@ function buildPrompt(text){
   return 'هذا نص مستخرج من ملف PDF عربي. حلّله واستخرج بنيته. ' + SCHEMA_HINT + '\n\nالنص:\n' + t;
 }
 
+/* turn a provider's error body into one readable line instead of raw JSON */
+function providerError(status, body){
+  var msg = '';
+  try { var j = JSON.parse(body); msg = (j.error && j.error.message) || j.message || ''; } catch(e){}
+  if (!msg) msg = String(body || '').replace(/\s+/g,' ').slice(0,180);
+  if (/API[_ ]?key not valid|API_KEY_INVALID/i.test(msg + ' ' + body)) msg += ' (المفتاح غلط أو منتهي)';
+  if (status === 429) msg += ' (تجاوزت حد الاستخدام، استنى شوية أو استخدم الوضع المحلي)';
+  return 'المزوّد رجّع خطأ ' + status + ': ' + msg;
+}
+
 function aiStructure(text, provider, key){
   var prompt = buildPrompt(text);
   var url, body, headers = { 'Content-Type':'application/json' };
@@ -338,19 +456,30 @@ function aiStructure(text, provider, key){
     body = { contents:[{ parts:[{ text:'أنت محرر تقني عربي. تخرج JSON صحيح فقط.\n\n' + prompt }] }],
       generationConfig:{ temperature:0.2, responseMimeType:'application/json' } };
   }
-  return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) }).then(function(r){
-    if (!r.ok) return r.text().then(function(t){ throw new Error('المزوّد رجّع خطأ ' + r.status + ': ' + t.slice(0,300)); });
-    return r.json();
-  }).then(function(j){
-    var raw = provider === 'groq'
-      ? (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
-      : (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text);
-    if (!raw) throw new Error('رد المزوّد فاضي.');
-    var s = raw.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-    var a = s.indexOf('{'), b = s.lastIndexOf('}');
-    if (a < 0 || b < 0) throw new Error('الرد مش JSON.');
-    return normalize(JSON.parse(s.slice(a, b+1)));
-  });
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 90000) : null;
+  function stop(){ if (timer) clearTimeout(timer); }
+  return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+    .catch(function(e){
+      stop();
+      if (e && e.name === 'AbortError') throw new Error('المزوّد مردش خلال ٩٠ ثانية.');
+      throw new Error('مقدرتش أوصل للمزوّد (' + msgOf(e) + '). يمكن الإنترنت مقطوع أو المتصفح منع الطلب (CORS).');
+    })
+    .then(function(r){
+      if (!r.ok) return r.text().then(function(t){ stop(); throw new Error(providerError(r.status, t)); });
+      return r.json();
+    })
+    .then(function(j){
+      stop();
+      var raw = provider === 'groq'
+        ? (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
+        : (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text);
+      if (!raw) throw new Error('رد المزوّد فاضي.');
+      var s = String(raw).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+      var a = s.indexOf('{'), b = s.lastIndexOf('}');
+      if (a < 0 || b < 0) throw new Error('الرد مش JSON.');
+      return normalize(JSON.parse(s.slice(a, b+1)));
+    });
 }
 
 function normalize(d){
@@ -468,6 +597,7 @@ function renderAll(d){
       '<button class="primary sm" data-act="png" data-t="sheet-one" data-n="ورقة">تنزيل PNG</button>' +
       '<button class="ghost sm" data-act="pdf" data-t="sheet-one" data-n="ورقة">تنزيل PDF</button>' +
       '<button class="ghost sm" data-act="print">طباعة</button>');
+  if (!document.querySelectorAll('.sheet').length) throw new Error('الرسم رجع صفحة فاضية.');
   fitSheets();
 }
 
@@ -477,11 +607,8 @@ function fitSheets(){
   var avail = (w ? w.clientWidth : window.innerWidth) - 20;
   var scale = Math.min(1, avail / 900);
   Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function(el){
-    var h = el.getBoundingClientRect().height || el.offsetHeight;
     el.style.transform = 'scale(' + scale + ')';
     el.style.marginBottom = (-1 * (1 - scale) * (el.offsetHeight)) + 'px';
-    var box = el.parentElement;
-    if (box) box.style.height = '';
   });
 }
 
@@ -501,23 +628,24 @@ function saveBlob(blob, name){
 
 function doPng(target, label){
   var el = document.getElementById(target);
-  if (!el) return;
+  if (!el) { showErr('مفيش صفحة اسمها ' + label + ' عشان تتنزّل.'); return; }
   var prev = el.style.transform;
   el.style.transform = 'none';
   capture(el).then(function(canvas){
     el.style.transform = prev;
     canvas.toBlob(function(b){ saveBlob(b, 'malaff-' + label + '.png'); }, 'image/png');
-  }).catch(function(e){ showErr('فشل توليد الصورة: ' + e.message); el.style.transform = prev; });
+  }).catch(function(e){ showErr('فشل توليد الصورة: ' + msgOf(e)); el.style.transform = prev; });
 }
 
 function doPdf(target, label){
   var el = document.getElementById(target);
-  if (!el) return;
+  if (!el) { showErr('مفيش صفحة اسمها ' + label + ' عشان تتنزّل.'); return; }
   var prev = el.style.transform;
   el.style.transform = 'none';
   capture(el).then(function(canvas){
     el.style.transform = prev;
     var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    if (!jsPDF) throw new Error('مكتبة jsPDF مش محمّلة.');
     var pdf = new jsPDF({ unit:'pt', format:'a4', compress:true });
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
     var margin = 18;
@@ -537,21 +665,23 @@ function doPdf(target, label){
       first = false; y += sliceH;
     }
     pdf.save('malaff-' + label + '.pdf');
-  }).catch(function(e){ showErr('فشل توليد الـPDF: ' + e.message); el.style.transform = prev; });
+  }).catch(function(e){ showErr('فشل توليد الـPDF: ' + msgOf(e)); el.style.transform = prev; });
 }
 
 /* ---------------- ui wiring ---------------- */
-function showErr(m){ var e=$('err'); e.textContent=m; e.classList.remove('hidden'); }
-function clearErr(){ $('err').classList.add('hidden'); }
 function setBusy(b, txt){
   state.busy = b;
   $('go').disabled = b || !state.text;
   $('go').textContent = b ? (txt || 'جاري التحليل…') : 'حلّل وطلّع الأربع مخرجات';
 }
 
+function provName(p){ return p === 'groq' ? 'Groq' : (p === 'local' ? 'الوضع المحلي' : 'Gemini'); }
+function keyFor(p){ return p === 'local' ? '' : (lsGet('malaff_key_' + p) || ''); }
+function keyInField(p){ return $('prov').value === p ? $('key').value.trim() : ''; }
+
 function keyStateMsg(p){
   var el = $('keyState');
-  var saved = p !== 'local' ? localStorage.getItem('malaff_key_' + p) : null;
+  var saved = p !== 'local' ? keyFor(p) : null;
   if (p === 'local'){ el.classList.add('hidden'); return; }
   if (saved){ el.textContent = 'المفتاح محفوظ في المتصفح (' + saved.slice(0,4) + '…' + saved.slice(-4) + ').'; el.classList.remove('hidden'); }
   else el.classList.add('hidden');
@@ -561,7 +691,7 @@ $('saveKey').addEventListener('click', function(){
   var p = $('prov').value, v = $('key').value.trim();
   if (p === 'local'){ showErr('اختار Gemini الأول لو عايز تحفظ مفتاح.'); return; }
   if (!v){ showErr('الصق المفتاح الأول.'); return; }
-  localStorage.setItem('malaff_key_' + p, v);
+  lsSet('malaff_key_' + p, v);
   clearErr();
   keyStateMsg(p);
 });
@@ -573,8 +703,8 @@ $('useLocal').addEventListener('click', function(e){
 
 $('prov').addEventListener('change', function(){
   var p = this.value;
-  var saved = localStorage.getItem('malaff_key_' + p);
-  $('key').value = saved || '';
+  var saved = p === 'local' ? '' : (lsGet('malaff_key_' + p) || '');
+  $('key').value = saved;
   $('key').parentElement.parentElement.style.display = (p === 'local') ? 'none' : '';
   $('saveKey').parentElement.style.display = (p === 'local') ? 'none' : '';
   keyStateMsg(p);
@@ -586,7 +716,7 @@ $('prov').addEventListener('change', function(){
 });
 $('key').addEventListener('change', function(){
   var p = $('prov').value;
-  if (p !== 'local' && this.value.trim()) localStorage.setItem('malaff_key_' + p, this.value.trim());
+  if (p !== 'local' && this.value.trim()) lsSet('malaff_key_' + p, this.value.trim());
 });
 
 var drop = $('drop');
@@ -599,58 +729,126 @@ drop.addEventListener('drop', function(e){
 });
 $('file').addEventListener('change', function(){ if (this.files && this.files[0]) loadFile(this.files[0]); });
 
+function fmtBytes(n){
+  if (!n && n !== 0) return '';
+  if (n < 1024) return ar(n) + ' بايت';
+  if (n < 1024*1024) return ar((n/1024).toFixed(1)) + ' كيلو';
+  return ar((n/1048576).toFixed(1)) + ' ميجا';
+}
+
+/* build the local (no-key) output; this is the one that must always appear */
+function renderLocal(why){
+  var d = normalize(localStructure(state.text));
+  state.data = d;
+  renderAll(d);
+  if (why) showNotice(why);
+  return d;
+}
+
 function loadFile(f){
-  clearErr();
+  clearErr(); clearNotice();
   if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf'){ showErr('الملف لازم يكون PDF.'); return; }
-  state.name = f.name; state.text = ''; state.data = null; $('out').innerHTML = '';
+  state.token++;
+  var token = state.token;
+  state.name = f.name; state.text = ''; state.data = null; state.pages = 0; state.chars = 0;
+  $('out').innerHTML = '';
+  renderPlaceholder('بيستخرج النص من الملف…', f.name);
   $('dropTxt').textContent = 'بيقرأ: ' + f.name;
   $('meta').classList.add('hidden');
   setBusy(true, 'بيستخرج النص…');
+  setProgress(8, 'بيقرأ الملف', f.name + ' · ' + fmtBytes(f.size));
   var reader = new FileReader();
+  reader.onerror = function(){
+    showErr('مقدرتش أفتح الملف من الجهاز.');
+    setBusy(false); hideProgress(); renderPlaceholder('الملف مفتحش.', 'جرّب تختاره تاني.');
+  };
   reader.onload = function(){
-    extractPdf(new Uint8Array(reader.result)).then(function(res){
+    var buf;
+    try { buf = new Uint8Array(reader.result); }
+    catch(e){ showErr('الملف مش مقروء: ' + msgOf(e)); setBusy(false); hideProgress(); return; }
+    extractPdf(buf, function(n, total, chars){
+      setProgress(10 + 65 * (n / total), 'بيستخرج الصفحة ' + ar(n) + ' من ' + ar(total), ar(chars) + ' حرف لحد دلوقتي');
+    }).then(function(res){
+      if (token !== state.token) return;
       state.pages = res.pages; state.chars = res.text.length; state.text = res.text;
-      if (res.text.replace(/\s/g,'').length < 40){
-        showErr('النص المستخرج شبه فاضي. الملف يمكن يكون صور ممسوحة (سكانر) ومحتاج OCR قبل كده.');
-      }
       $('meta').textContent = 'تمام: ' + ar(res.pages) + ' صفحة، ' + ar(res.text.length) + ' حرف مستخرج.';
       $('meta').classList.remove('hidden');
       setBusy(false);
+      if (res.text.replace(/\s/g,'').length < 40){
+        showErr('النص المستخرج شبه فاضي (' + ar(res.text.length) + ' حرف). الملف يمكن يكون صور ممسوحة (سكانر) ومحتاج OCR قبل كده.');
+      }
+      setProgress(80, 'بيبني المخرجات المحلية', 'من غير مفتاح، من نص الملف نفسه');
+      var prov = $('prov').value;
+      var hasKey = prov !== 'local' && !!($('key').value.trim() || keyFor(prov));
+      var why = hasKey
+        ? 'ظهرتلك نسخة محلية سريعة فورًا. دوس «حلّل وطلّع الأربع مخرجات» عشان نسخة ' + provName(prov) + ' الأدق.'
+        : (prov === 'local'
+          ? 'الوضع المحلي شغال: دي المخرجات من غير مفتاح. حط مفتاح Gemini لو عايز نسخة أدق.'
+          : 'مفيش مفتاح ' + provName(prov) + ' محفوظ، فطلعنالك النسخة المحلية. حط مفتاح Gemini ودوس «حلّل» لو عايز نسخة النموذج.');
+      try {
+        renderLocal(why);
+        doneProgress('المخرجات جاهزة تحت', why);
+      } catch(e){
+        showErr('استخرجنا النص بس الرسم فشل: ' + msgOf(e));
+        hideProgress();
+      }
     }).catch(function(e){
-      showErr('مقدرتش أقرأ الـPDF: ' + e.message);
-      setBusy(false);
+      if (token !== state.token) return;
+      showErr('مقدرتش أقرأ الـPDF: ' + msgOf(e));
+      setBusy(false); hideProgress();
+      renderPlaceholder('الملف مقروءش.', 'جرّب ملف تاني أو تأكد إنه PDF سليم.');
     });
   };
   reader.readAsArrayBuffer(f);
 }
 
 $('go').addEventListener('click', function(){
-  clearErr();
-  var prov = $('prov').value, key = $('key').value.trim();
-  if (prov !== 'local' && !key){ showErr('محتاج مفتاح للمزوّد المختار، أو اختار الوضع المحلي.'); return; }
-  setBusy(true, prov === 'local' ? 'بيبني المخرجات…' : 'بيحلّل بالنموذج…');
-  var job = prov === 'local' ? Promise.resolve(normalize(localStructure(state.text)))
+  if (!state.text){ showErr('ارفع ملف PDF الأول.'); return; }
+  clearErr(); clearNotice();
+  var prov = $('prov').value;
+  var key = $('key').value.trim() || (prov === 'local' ? '' : keyFor(prov));
+  var useLocal = (prov === 'local') || !key;
+  if (useLocal && prov !== 'local'){
+    showNotice('مفيش مفتاح محفوظ لـ' + provName(prov) + '، فبنطلّع النسخة المحلية. حط مفتاح ودوس «حلّل» لو عايز نسخة النموذج.');
+  }
+  state.token++;
+  var token = state.token;
+  setBusy(true, useLocal ? 'بيبني المخرجات…' : 'بيحلّل بـ' + provName(prov) + '…');
+  setProgress(20, useLocal ? 'استخراج محلي من نص الملف' : 'بيكلم ' + provName(prov), useLocal ? '' : 'الطلب ممكن ياخد من ٥ لـ٣٠ ثانية');
+  var job = useLocal
+    ? new Promise(function(resolve){ resolve(normalize(localStructure(state.text))); })
     : aiStructure(state.text, prov, key).catch(function(e){
-        showErr('النموذج فشل (' + e.message + '). عملتلك نسخة بالوضع المحلي، وجرّب المفتاح تاني بعد كده.');
+        showErr('النموذج فشل (' + msgOf(e) + '). النسخة اللي تحت محلية.');
         return normalize(localStructure(state.text));
       });
   job.then(function(d){
+    if (token !== state.token) return;
     state.data = d;
+    setProgress(85, 'بيرسم الأربع مخرجات', '');
     renderAll(d);
     setBusy(false);
-    $('out').scrollIntoView({ behavior:'smooth', block:'start' });
+    doneProgress('تم', 'أربع مخرجات جاهزة تحت');
+    try { $('out').scrollIntoView({ behavior:'smooth', block:'start' }); } catch(e){}
   }).catch(function(e){
-    showErr('فشل التحليل: ' + e.message);
-    setBusy(false);
+    if (token !== state.token) return;
+    showErr('فشل التحليل: ' + msgOf(e));
+    setBusy(false); hideProgress();
+    try {
+      renderLocal('جرّبنا نطلع نسخة محلية بدل اللي فشلت.');
+    } catch(e2){
+      renderPlaceholder('مقدرناش نطلع مخرجات من الملف ده.', msgOf(e2));
+    }
   });
 });
 
 $('reset').addEventListener('click', function(){
-  state = { name:'', pages:0, chars:0, text:'', data:null, busy:false };
+  state.token++;
+  state = { name:'', pages:0, chars:0, text:'', data:null, busy:false, token:state.token };
   $('out').innerHTML = ''; $('file').value = '';
   $('dropTxt').textContent = 'اسحب الـPDF هنا أو اضغط للاختيار';
-  $('meta').classList.add('hidden'); clearErr(); setBusy(false);
+  $('meta').classList.add('hidden'); clearErr(); clearNotice(); hideProgress(); setBusy(false);
   $('go').disabled = true;
+  renderPlaceholder('المخرجات هتظهر هنا بعد ما ترفع ملف.', 'من غير مفتاح برضه هيطلعلك استخراج محلي.');
 });
 
 document.addEventListener('click', function(e){
@@ -668,12 +866,18 @@ document.addEventListener('click', function(e){
   }
 });
 
-window.addEventListener('resize', function(){ if (state.data) fitSheets(); });
+window.addEventListener('resize', function(){ if (state.data) { try { fitSheets(); } catch(e){} } });
+
+/* boot: restore the saved provider without letting a storage error stop the page */
 (function(){
-  var savedProv = localStorage.getItem('malaff_prov') || 'gemini';
-  $('prov').value = savedProv;
-  $('prov').dispatchEvent(new Event('change'));
-  $('prov').addEventListener('change', function(){ localStorage.setItem('malaff_prov', this.value); });
+  try {
+    var savedProv = lsGet('malaff_prov') || 'gemini';
+    if (!/^(gemini|groq|local)$/.test(savedProv)) savedProv = 'gemini';
+    $('prov').value = savedProv;
+    $('prov').dispatchEvent(new Event('change'));
+    $('prov').addEventListener('change', function(){ lsSet('malaff_prov', this.value); });
+  } catch(e){}
+  renderPlaceholder('المخرجات هتظهر هنا بعد ما ترفع ملف.', 'من غير مفتاح برضه هيطلعلك استخراج محلي.');
 })();
 
 /* ---------------- self test (?selftest=1) ---------------- */
@@ -717,7 +921,7 @@ window.addEventListener('resize', function(){ if (state.data) fitSheets(); });
       put('pdf blob ' + pdf.output('blob').size);
       put('SELFTEST OK');
     })
-    .catch(function(e){ put('SELFTEST FAIL ' + e.message); });
+    .catch(function(e){ put('SELFTEST FAIL ' + msgOf(e)); });
 })();
 </script>
 </body>
