@@ -418,7 +418,11 @@ function extractPdf(buf, onUnit){
 /* ---------------- extraction: Word (mammoth -> HTML -> blocks) ---------------- */
 function extractDocx(buf, onUnit){
   return ensureLib('mammoth').then(function(){
-    return window.mammoth.convertToHtml({ arrayBuffer: buf });
+    // Word's "Title" style is not a heading by default; map it to one so the
+    // document title is picked up as the first unit instead of the first section.
+    return window.mammoth.convertToHtml({ arrayBuffer: buf }, {
+      styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => p:fresh"]
+    });
   }).then(function(res){
     var html = (res && res.value) || '';
     var dom = new DOMParser().parseFromString('<div id="docx-root">' + html + '</div>', 'text/html');
