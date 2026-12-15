@@ -121,6 +121,28 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .mm-head{text-align:center;margin:0 0 22px}
 .mm-head .t{font-family:var(--nk);font-weight:900;font-size:34px}
 .mm-head .s{font-size:13px;color:#9fae9c;margin-top:4px}
+.mm-map{position:relative}
+.mm-svg{width:100%;height:auto;display:block}
+.mm-halo{fill:rgba(201,162,39,.10)}
+.mm-core{fill:#1b241d;stroke:#c9a227;stroke-width:2}
+.mm-core-t{fill:#f0e9d8;font-family:var(--nk);font-weight:800;font-size:15px}
+.mm-core-s{fill:#9fae9c;font-size:11px}
+.mm-spoke{stroke:#2f4a35;stroke-width:1.5}
+.mm-dot{fill:var(--c,#c9a227);stroke:#0d120f;stroke-width:2;transition:transform .18s ease}
+.mm-num{fill:#10130e;font-family:var(--nk);font-weight:800;font-size:13px;pointer-events:none}
+.sheet.dark .pg-body{display:flex;flex-direction:column;justify-content:center}
+.mm-node{cursor:pointer}
+.mm-node:hover .mm-dot{stroke:#f0e9d8;stroke-width:3}
+.mm-node.on .mm-dot{stroke:#f0e9d8;stroke-width:5}
+.mm-node.on .mm-lab{fill:#fff}
+.mm-lab{fill:#e8e2d2;font-family:var(--nk);font-weight:800;font-size:14px}
+.mm-sub{fill:#9fae9c;font-size:11px}
+.mm-panel{margin-top:6px;background:#151c17;border:1px solid #26332a;border-radius:14px;padding:12px 14px;min-height:84px}
+.mm-panel .mm-empty{color:#8d9a8a;font-size:12.5px;text-align:center;padding:18px 0}
+.mm-panel .mm-ph{font-family:var(--nk);font-weight:800;font-size:15px;color:#f0e9d8;margin:0 0 8px}
+.mm-panel .chips{display:flex;flex-wrap:wrap;gap:6px}
+.mm-panel .chip{background:#1f2a22;color:#dfe6d9;border:1px solid #2f3f34;border-radius:8px;padding:4px 9px;font-size:12px}
+.mm-data{display:none}
 .spine{position:relative;padding-inline-end:26px}
 .spine:before{content:'';position:absolute;inset-block:6px 6px;inset-inline-end:9px;width:2px;background:linear-gradient(180deg,var(--gold2),#2f4a35)}
 .axis{position:relative;margin:0 0 18px}
@@ -1955,10 +1977,12 @@ function rulesOf(d){ return (d.rules || []).map(function(r){ return typeof r ===
 function warnsOf(d){ return (d.warnings || []).map(function(r){ return typeof r === 'string' ? { text:r } : r; }); }
 function stepsOf(d){ return (d.steps || []).map(function(r){ return typeof r === 'string' ? { text:r } : r; }); }
 
-function axesOf(d, max){
+function axesOf(d, max, perSection){
   var secs = d.sections || [];
   if (!secs.length) return [{ name: d.title, items: [] }];
-  var count = Math.min(max || 6, Math.max(2, Math.ceil(secs.length / 3)));
+  var count = perSection
+    ? Math.min(max || 6, Math.max(1, secs.length))
+    : Math.min(max || 6, Math.max(2, Math.ceil(secs.length / 3)));
   var per = Math.ceil(secs.length / count);
   var out = [];
   for (var i = 0; i < secs.length; i += per){
@@ -1966,13 +1990,21 @@ function axesOf(d, max){
     /* the branch carries what the section actually says; a map of titles alone
        says nothing the outline does not already say */
     var items = [];
-    grp.forEach(function(sec){
-      var p0 = (sec.points || []).filter(Boolean)[0];
-      if (p0 && items.length < 5) items.push(p0);
-    });
-    grp.slice(0, 4).forEach(function(sec){
-      if (items.length < 5 && normKey(sec.title) !== normKey(grp[0].title)) items.push(sec.title);
-    });
+    if (perSection){
+      /* one branch per section: the branch carries that section's own points */
+      grp[0].points.slice(0, 6).forEach(function(p){
+        var t = typeof p === 'string' ? p : ((p && p.text) || '');
+        if (t) items.push(t);
+      });
+    } else {
+      grp.forEach(function(sec){
+        var p0 = (sec.points || []).filter(Boolean)[0];
+        if (p0 && items.length < 5) items.push(p0);
+      });
+      grp.slice(0, 4).forEach(function(sec){
+        if (items.length < 5 && normKey(sec.title) !== normKey(grp[0].title)) items.push(sec.title);
+      });
+    }
     out.push({ name: grp[0].title.slice(0, 40), items: items, src: grp[0].src });
   }
   return out;
@@ -2100,20 +2132,66 @@ function renderSummary(d, cov, kind){
     '<div class="foot"><span>' + esc(state.name) + ' · ' + ar(cov ? cov.units : 0) + ' وحدة</span><span>' + esc(covLine) + '</span></div>' +
     '</div></div>';
 }
+/* interactive mind map: a real radial map — every branch is a node you can tap,
+   and the panel under it opens that branch's points without leaving the page. */
 function renderMind(d, kind){
-  var axes = axesOf(d, 8);
-  var body = axes.map(function(a, i){
-    var items = (a.items || []).slice(0, 6);
-    return '<div class="axis" style="--c:' + AXIS_COLORS[i % AXIS_COLORS.length] + '">' +
-      '<div class="card"><div class="top"><span class="badge">' + ar(i + 1) + '</span>' +
-      '<span class="name">' + esc(a.name) + '</span>' + chip(a.src, kind) + '</div>' +
-      '<div class="chips">' + items.map(function(t){ return '<span class="chip">' + esc(String(t).slice(0, 48)) + '</span>'; }).join('') + '</div>' +
-      '</div></div>';
+  var axes = axesOf(d, 8, true);
+  var n = Math.max(1, axes.length);
+  var CX = 450, CY = 350, R = 214;
+  var nodes = axes.map(function(a, i){
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+    var x = CX + R * Math.cos(ang), y = CY + R * Math.sin(ang);
+    var c = Math.cos(ang), si = Math.sin(ang);
+    var flat = Math.abs(c) < 0.28;
+    var anchor = flat ? 'middle' : (c > 0 ? 'start' : 'end');
+    var off = flat ? 24 : 34;
+    var tx = CX + (R + off) * c, ty = CY + (R + off) * si + (flat ? (si < 0 ? -8 : 22) : 6);
+    /* the branch name without its "الفصل الأول:" scaffolding — the dot carries the number */
+    var label = String(a.name || '').replace(/^\s*(الفصل|القسم|الباب|الوحدة)\s+\S+\s*[:：]?\s*/, '').slice(0, 18);
+    return '<g class="mm-node" data-ax="' + i + '" style="--c:' + AXIS_COLORS[i % AXIS_COLORS.length] + '">' +
+      '<line class="mm-spoke" x1="' + CX + '" y1="' + CY + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>' +
+      '<circle class="mm-dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15"/>' +
+      '<text class="mm-num" x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" text-anchor="middle">' + ar(i + 1) + '</text>' +
+      '<text class="mm-lab" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(label) + '</text>' +
+      '<text class="mm-sub" x="' + tx.toFixed(1) + '" y="' + (ty + 16).toFixed(1) + '" text-anchor="' + anchor + '">' + ar((a.items || []).length) + ' نقطة</text>' +
+      '</g>';
   }).join('');
+  var svg = '<svg class="mm-svg" viewBox="0 0 900 760" role="img" aria-label="خريطة الأقسام">' +
+    '<circle class="mm-halo" cx="' + CX + '" cy="' + CY + '" r="112"/>' +
+    '<circle class="mm-core" cx="' + CX + '" cy="' + CY + '" r="82"/>' +
+    '<text class="mm-core-t" x="' + CX + '" y="' + (CY - 6) + '" text-anchor="middle">الملف</text>' +
+    '<text class="mm-core-s" x="' + CX + '" y="' + (CY + 20) + '" text-anchor="middle">' + ar(n) + ' محاور · دوس</text>' +
+    nodes + '</svg>';
   return '<div class="sheet dark" id="sheet-mind"><div class="sheet-in">' +
-    '<div class="mm-head"><div class="t">' + esc(d.title).slice(0, 60) + '</div><div class="s">خريطة الأقسام · ' + ar(axes.length) + ' محاور</div></div>' +
-    '<div class="spine">' + body + '</div></div></div>';
+    '<div class="mm-head"><div class="t">' + esc(d.title).slice(0, 60) + '</div><div class="s">خريطة الأقسام · ' + ar(n) + ' محاور · دوس على أي فرع</div></div>' +
+    '<div class="mm-map">' + svg + '</div>' +
+    '<div class="mm-panel" id="mm-panel"><div class="mm-empty">اختار فرع من الخريطة، وهتلاقي نقاطه هنا.</div></div>' +
+    '<div class="mm-data" hidden>' + axes.map(function(a, i){
+      return '<div data-axbody="' + i + '" data-name="' + esc(String(a.name || '')) + '">' +
+        (a.items || []).slice(0, 8).map(function(t){ return '<span class="chip">' + esc(String(t).slice(0, 60)) + '</span>'; }).join('') +
+        '</div>';
+    }).join('') + '</div>' +
+    '</div></div>';
 }
+/* branch tap: fill the panel from the map's own data, keep the sheet re-render-safe */
+function mmSelect(ax){
+  var panel = document.getElementById('mm-panel');
+  var body = document.querySelector('[data-axbody="' + ax + '"]');
+  if (!panel || !body) return;
+  var nodes = document.querySelectorAll('#sheet-mind .mm-node');
+  Array.prototype.forEach.call(nodes, function(g){
+    g.classList.toggle('on', g.getAttribute('data-ax') === String(ax));
+  });
+  panel.innerHTML = '<div class="mm-ph">' + esc(body.getAttribute('data-name') || '') + '</div>' +
+    '<div class="chips">' + body.innerHTML + '</div>';
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  var g = t && t.closest ? t.closest('.mm-node') : null;
+  if (!g) return;
+  mmSelect(g.getAttribute('data-ax'));
+});
+
 
 function barsHTML(comparisons, kind){
   if (!comparisons || !comparisons.length) return '';
