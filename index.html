@@ -599,7 +599,7 @@ function extractPdf(buf, onUnit){
               return page.getTextContent().then(function(tc){
                 var rows = {}, glyphPage = false, spaceItems = false;
                 (tc.items || []).forEach(function(it){
-                  if (!it || typeof it.str !== 'string') return;
+                  if (!it || typeof it.str !== 'string' || !it.str.length) return;
                   var t = it.transform, y = Math.round(t[5] / 4) * 4;
                   if (hasArabicGlyphs(it.str)) glyphPage = true;
                   if (it.str.indexOf(' ') > -1) spaceItems = true;
@@ -1155,7 +1155,7 @@ function nbSubstantive(text, max, minLen){
 }
 
 function localStructure(doc){
-  var sections = [], seenTitles = {}, covered = {};
+  var sections = [], seenTitles = {}, covered = {}, used = {};
   var outl = (doc.outline || []).filter(function(o){ return o && doc.units[o.unit - 1]; });
 
   function addSection(title, points, src, level){
@@ -1166,18 +1166,30 @@ function localStructure(doc){
     seenTitles[key] = 1;
     sections.push({ title: t.slice(0, 110), points: points || [], src: src || null, level: level || 1 });
   }
-  function pointsFromUnits(from, to, max, title){
-    var pts = [], seen = {};
+  function lineIndexIn(u, title){
+    var lines = String(u.text || '').split('\n');
+    var k = normKey(title);
+    for (var i = 0; i < lines.length; i++){ if (normKey(cleanText(lines[i])) === k) return i; }
+    return -1;
+  }
+  /* Only the lines between this heading and the next one belong to the section:
+     two headings on one page used to hand the same sentences to both. */
+  function pointsFromUnits(from, fromLine, to, toLine, max, title){
+    var pts = [];
     for (var n = from; n <= to; n++){
       var u = doc.units[n - 1];
       if (!u) continue;
       if (cleanText((u.title || '') + ' ' + (u.text || '')).length < 8) continue;
+      var lines = String(u.text || '').split('\n');
+      var a = (n === from && fromLine >= 0) ? fromLine + 1 : 0;
+      var b = (n === to && toLine >= 0) ? toLine - 1 : lines.length - 1;
+      if (b < a) continue;
       covered[n] = 1;
-      nbSubstantive(u.text, 8).forEach(function(x){
+      nbSubstantive(lines.slice(a, b + 1).join('\n'), 8).forEach(function(x){
         if (pts.length >= max) return;
         var k = normKey(x);
-        if (seen[k] || k === normKey(title)) return;
-        seen[k] = 1;
+        if (used[k] || k === normKey(title)) return;
+        used[k] = 1;
         pts.push(x);
       });
     }
@@ -1189,8 +1201,11 @@ function localStructure(doc){
   if (outl.length >= 3){
     outl.forEach(function(o, i){
       var from = o.unit;
-      var to = (outl[i + 1] && outl[i + 1].unit >= from) ? outl[i + 1].unit : from;
-      addSection(o.title, pointsFromUnits(from, Math.min(to, doc.units.length), 8, o.title), from, o.level || 1);
+      var next = outl[i + 1];
+      var to = (next && next.unit >= from) ? next.unit : from;
+      var fromLine = lineIndexIn(doc.units[from - 1], o.title);
+      var toLine = next ? lineIndexIn(doc.units[to - 1], next.title) : -1;
+      addSection(o.title, pointsFromUnits(from, fromLine, Math.min(to, doc.units.length), toLine, 8, o.title), from, o.level || 1);
     });
   }
 
@@ -1236,8 +1251,22 @@ function localStructure(doc){
 
   var numbers = scanNumbers(doc);
   var first = doc.units.map(function(u){ return cleanText(u.title || ''); }).filter(Boolean).slice(0, 3);
-  var lead = doc.units.filter(function(u){ return (u.text || '').trim(); }).slice(0, 2)
-    .map(function(u){ return u.text; }).join(' ').replace(/\n/g, ' ').slice(0, 260);
+  var pointKeys = {};
+  sections.forEach(function(s){ (s.points || []).forEach(function(x){ pointKeys[normKey(x)] = 1; }); });
+  var leadSents = [];
+  doc.units.filter(function(u){ return (u.text || '').trim(); }).slice(0, 2).forEach(function(u){
+    nbSentences(u.text).forEach(function(t){
+      var x = nbStripMarker(cleanText(t));
+      if (x.length < 20 || pointKeys[normKey(x)]) return;
+      if (nbLooksLikeHeader(x)) return;
+      leadSents.push(x);
+    });
+  });
+  var lead = leadSents.slice(0, 3).join(' ').slice(0, 320);
+  if (!lead){
+    lead = '«' + cleanText((firstContentUnit(doc) || {}).title || 'الملف') + '» — ملف من ' + ar(doc.units.length) +
+      ' وحدة، مقسّم على ' + ar(sections.length) + ' أقسام، وكل قسم فيه نقاطه ومكانها في الملف.';
+  }
 
   return {
     title: (first[0] || (firstContentUnit(doc) || {}).title || 'ملف بدون عنوان').slice(0, 90),
@@ -2733,12 +2762,16 @@ function nbCardFromSentence(text, src, pickTerm){
     return { type:'num', front: nbClip(blanked, 240) + '\n\n(الرقم الناقص كام؟)', back: num[0], src: src, quote: t };
   }
   var term = pickTerm ? pickTerm(t) : '';
-  return {
-    type: 'point',
-    front: term ? ('إيه اللي الملف بيقوله عن «' + nbClip(term, 50) + '»؟') : 'إيه أهم نقطة في الصفحة دي؟',
-    back: nbClip(t, 320),
-    src: src, quote: t
-  };
+  if (term && t.indexOf(term) > -1 && t.length > term.length + 16){
+    var blanked = t.replace(term, '…');
+    return {
+      type: 'point',
+      front: 'أكمل الجملة:\n\n«' + nbClip(blanked, 220) + '»\n\n(الكلمة الناقصة إيه؟)',
+      back: nbClip(term, 60) + '\n\n' + nbClip(t, 220),
+      src: src, quote: t
+    };
+  }
+  return { type: 'sec', front: 'إيه أهم نقطة في ' + shortUnit(state.kind, src) + '؟', back: nbClip(t, 320), src: src, quote: t };
 }
 function nbCardRender(){
   var st = state.nb, cards = st.cards;
