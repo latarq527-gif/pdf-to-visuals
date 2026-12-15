@@ -1160,6 +1160,11 @@ function nbSubstantive(text, max, minLen){
   return out;
 }
 
+/* A summary that repeats the whole document is not a summary. The budget is
+   stated here and shown in the sheet: every section keeps its own points, and
+   the whole thing stops at SUMMARY_BUDGET points, taken in document order. */
+var SUMMARY_BUDGET = 240;
+
 function localStructure(doc){
   var sections = [], seenTitles = {}, covered = {}, used = {};
   var outl = (doc.outline || []).filter(function(o){ return o && doc.units[o.unit - 1]; });
@@ -1191,7 +1196,7 @@ function localStructure(doc){
       var b = (n === to && toLine >= 0) ? toLine - 1 : lines.length - 1;
       if (b < a) continue;
       covered[n] = 1;
-      nbSubstantive(lines.slice(a, b + 1).join('\n'), 8).forEach(function(x){
+      nbSubstantive(lines.slice(a, b + 1).join('\n'), 16, 18).forEach(function(x){
         if (pts.length >= max) return;
         var k = normKey(x);
         if (used[k] || k === normKey(title)) return;
@@ -1211,7 +1216,7 @@ function localStructure(doc){
       var to = (next && next.unit >= from) ? next.unit : from;
       var fromLine = lineIndexIn(doc.units[from - 1], o.title);
       var toLine = next ? lineIndexIn(doc.units[to - 1], next.title) : -1;
-      addSection(o.title, pointsFromUnits(from, fromLine, Math.min(to, doc.units.length), toLine, 8, o.title), from, o.level || 1);
+      addSection(o.title, pointsFromUnits(from, fromLine, Math.min(to, doc.units.length), toLine, 16, o.title), from, o.level || 1);
     });
   }
 
@@ -1221,18 +1226,28 @@ function localStructure(doc){
     return !covered[u.n] && cleanText((u.title || '') + ' ' + (u.text || '')).length > 24;
   });
   uncovered.forEach(function(u){
-    if (sections.length >= 60) return;
-    var pts = nbSubstantive(u.text, 5);
+    if (sections.length >= 120) return;
+    var pts = nbSubstantive(u.text, 10, 18);
     var title = cleanText(u.title || '') || (pts[0] || '').slice(0, 70) || u.label;
     addSection(title, pts, u.n, 2);
     covered[u.n] = 1;
   });
   if (!sections.length){
     doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length; })
-      .slice(0, 60).forEach(function(u){
-        addSection((u.title || u.label).slice(0, 110), nbSubstantive(u.text, 4), u.n, 1);
+      .slice(0, 120).forEach(function(u){
+        addSection((u.title || u.label).slice(0, 110), nbSubstantive(u.text, 10, 18), u.n, 1);
       });
   }
+
+  /* the budget is spent in document order, so a long file loses its tail only
+     after every earlier section has had its say */
+  var spent = 0;
+  sections.forEach(function(sec){
+    if (spent >= SUMMARY_BUDGET){ sec.points = []; return; }
+    var room = SUMMARY_BUDGET - spent;
+    if (sec.points.length > room) sec.points = sec.points.slice(0, room);
+    spent += sec.points.length;
+  });
 
   var rules = [], warnings = [], steps = [];
   doc.units.forEach(function(u){
@@ -1702,7 +1717,8 @@ function renderSummary(d, cov, kind){
     '<div class="sum-h"><div><div class="eyebrow">ملخص منظم</div><div class="t">' + esc(d.title).slice(0, 90) + '</div>' +
     '<div class="s">' + esc(d.subtitle || '') + '</div></div><div class="mark">' + (d.source === 'ai' ? 'نموذج' : 'محلي') + '</div></div>' +
     '<p class="sum-lead">' + esc(d.lead) + '</p>' +
-    '<div class="sum-cap">أقسام الملف — ' + ar(nSec) + ' قسم · ' + ar(nPts) + ' نقطة</div>' +
+    '<div class="sum-cap">أقسام الملف — ' + ar(nSec) + ' قسم · ' + ar(nPts) + ' نقطة' +
+      (cov ? ' · بيغطي ' + ar(cov.citedUnits || 0) + ' من ' + ar(cov.units) + ' وحدة' : '') + '</div>' +
     '<ol class="sec-list">' + secs + '</ol>' +
     (rules ? '<div class="sum-cap">قواعد ملزمة (' + ar(rulesOf(d).length) + ')</div><ul class="sum-list">' + rules + '</ul>' : '') +
     (steps ? '<div class="sum-cap">خطوات (' + ar(stepsOf(d).length) + ')</div><ul class="sum-list">' + steps + '</ul>' : '') +
