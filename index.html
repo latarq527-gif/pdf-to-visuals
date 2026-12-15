@@ -55,6 +55,23 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .sheet.cream{background:var(--cream)}
 .sheet.dark{background:var(--dark);color:#f0e9d8}
 .sheet-in{padding:44px 46px 40px}
+/* ---- printed pages: one product is laid out as A4 sheets, on screen and in print ---- */
+.sheet.paginated{width:794px;overflow:visible}
+.sheet.paginated .sheet-in{padding:0}
+.page{width:794px;height:1123px;box-sizing:border-box;padding:34px 40px 26px;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
+.sheet.cream .page{background:var(--cream)}
+.sheet.dark .page{background:var(--dark)}
+.sheet.rep .page{background:#fdfaf2}
+.page.short{height:auto;min-height:260px;padding-bottom:46px}
+.page + .page{margin-top:12px}
+.pg-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;color:#8a8375;border-bottom:1px solid rgba(0,0,0,.14);padding-bottom:7px;margin-bottom:12px;flex:0 0 auto}
+.tl-month{font-family:var(--nk);font-weight:800;font-size:12.5px;color:var(--gold);margin:14px 0 6px;letter-spacing:.04em}
+.pg-head .pg-doc{font-weight:700;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-head .pg-prod{font-family:var(--nk);font-weight:800;color:#6b6454}
+.pg-body{flex:1 1 auto;overflow:hidden;min-height:0}
+.sheet.paginated.measuring .pg-body{overflow:visible}
+.pg-foot{flex:0 0 auto;display:flex;justify-content:space-between;font-size:10.5px;color:#8a8375;border-top:1px solid rgba(0,0,0,.14);padding-top:7px;margin-top:10px}
+.dark .pg-head,.dark .pg-foot{color:#a8b3a6;border-color:rgba(255,255,255,.18)}
 .eyebrow{font-family:var(--ns);font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:700}
 .dark .eyebrow{color:var(--gold2)}
 /* summary doc */
@@ -88,9 +105,9 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .chip{font-size:11.5px;color:#cfd8cb;background:#1e271f;border:1px solid #2c3a2f;border-radius:999px;padding:3px 9px}
 /* infographic */
-.info-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #2a362c;padding-bottom:14px;margin-bottom:18px}
-.info-h .t{font-family:var(--nk);font-weight:900;font-size:32px;color:#f6efe0}
-.info-h .k{font-family:var(--ns);font-size:12px;color:var(--gold2);letter-spacing:.16em}
+.info-h{display:block;border-bottom:1px solid #2a362c;padding-bottom:14px;margin-bottom:18px}
+.info-h .t{font-family:var(--nk);font-weight:900;font-size:30px;line-height:1.35;color:#f6efe0;margin-top:6px}
+.info-h .k{font-family:var(--ns);font-size:12px;color:var(--gold2);letter-spacing:.16em;margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}
 .tile{background:#151d17;border:1px solid #27352a;border-radius:12px;padding:12px}
 .tile b{display:block;font-family:var(--nk);font-weight:900;font-size:22px;color:var(--gold2);line-height:1.2}
@@ -131,10 +148,14 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
   .scroller{padding:6px}
 }
 @media print{
+  @page{size:A4;margin:0}
   body{background:#fff}
-  .noprint{display:none !important}
+  .noprint,.acts,.prog,.notice,.hero,.drop{display:none !important}
   .scroller{border:0;padding:0;overflow:visible}
-  .sheet{transform:none !important;page-break-after:always}
+  .stage>h3{display:none}
+  .sheet{transform:none !important;width:auto !important;overflow:visible}
+  .sheet .page{break-after:page;page-break-after:always;margin:0 !important;box-shadow:none !important}
+  .sheet .page:last-child{break-after:auto;page-break-after:auto}
 }
 /* ---- progress / notices / placeholder ---- */
 .prog{margin:10px 0 0;background:#101710;border:1px solid #2c3a2f;border-radius:12px;padding:10px 12px}
@@ -420,7 +441,13 @@ var LIBS = {
     'https://unpkg.com/mammoth@1.13.1/mammoth.browser.min.js'] },
   jszip: { global:'JSZip', urls:[
     'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
-    'https://unpkg.com/jszip@3.10.2/dist/jszip.min.js'] }
+    'https://unpkg.com/jszip@3.10.2/dist/jszip.min.js'] },
+  html2canvas: { global:'html2canvas', urls:[
+    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'] },
+  jspdf: { global:'jspdf', urls:[
+    'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+    'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'] }
 };
 var libLoading = {};
 
@@ -768,7 +795,14 @@ function toNumber(s){
 
 /* ---- document model ---- */
 function buildDoc(res){
-  var units = (res.units || []).filter(function(u){ return (u.text || '').trim().length || (u.title || '').trim().length; });
+  /* A PDF unit is a page, so a page with no extractable text (a scanned cover,
+     a full-page figure, a blank page) stays in the list: dropping it would
+     renumber every page after it, and a citation chip would then name the wrong
+     page. Word and PowerPoint units are sections we build ourselves, so an
+     empty one is dropped there. */
+  var units = res.kind === 'pdf'
+    ? (res.units || []).slice()
+    : (res.units || []).filter(function(u){ return (u.text || '').trim().length || (u.title || '').trim().length; });
   units.forEach(function(u, i){ u.n = i + 1; u.label = unitLabel(res.kind, u.n); });
   var outline = (res.outline && res.outline.length) ? res.outline : inferOutline(units, res.kind);
   var text = units.map(function(u){
@@ -779,6 +813,26 @@ function buildDoc(res){
     return title + '\n' + t;
   }).join('\n\n');
   return { kind: res.kind, units: units, outline: outline, tables: res.tables || [], text: text, chars: text.length };
+}
+
+/* With the empty pages kept, the title, the opening lines, the closing lines and
+   the coverage canary must come from a unit that really has text, never from a
+   blank or scanned page at the start or the end of the file. */
+function firstContentUnit(doc){
+  var units = (doc && doc.units) || [];
+  for (var i = 0; i < units.length; i++){
+    var u = units[i];
+    if (cleanText((u.title || '') + ' ' + (u.text || '')).length > 6) return u;
+  }
+  return units[0] || null;
+}
+function lastContentUnit(doc){
+  var units = (doc && doc.units) || [];
+  for (var i = units.length - 1; i >= 0; i--){
+    var u = units[i];
+    if (cleanText((u.title || '') + ' ' + (u.text || '')).length > 6) return u;
+  }
+  return units[units.length - 1] || null;
 }
 
 /* A PDF has no heading markup, so headings are guessed from the line shape.
@@ -949,7 +1003,8 @@ function scanDates(doc){
       var key = normKey(found.text + '|' + l.slice(0, 40));
       if (seen[key]) return;
       seen[key] = 1;
-      out.push({ when: found.text.trim(), sort: found.sort, text: l.slice(0, 130), src: u.n });
+      var ctx = l.replace(/^[0-9\u0660-\u0669]{1,3}\s*[.)\-\u2013]\s+/, '');
+      out.push({ when: found.text.trim(), sort: found.sort, text: ctx.slice(0, 130), src: u.n });
     });
   });
   out.sort(function(a, b){ return (a.sort || 9e15) - (b.sort || 9e15); });
@@ -973,8 +1028,10 @@ function scanQuotes(doc){
   out.sort(function(a, b){ return b.score - a.score; });
   var picked = [], usedUnits = {};
   out.forEach(function(q){
-    if (picked.length >= 6) return;
+    if (picked.length >= 8) return;
     if (usedUnits[q.src] && picked.length >= 3) return;
+    /* a document that repeats a sentence must not fill the sheet with it */
+    if (picked.some(function(p){ return nbSimilar(p.text, q.text) > 0.7; })) return;
     usedUnits[q.src] = 1;
     picked.push(q);
   });
@@ -1002,9 +1059,12 @@ function localStructure(doc){
     sections.push({ title: t.slice(0, 110), points: points, src: o.unit || null, level: o.level || 1 });
   });
   if (!sections.length){
-    doc.units.slice(0, 24).forEach(function(u){
-      sections.push({ title: (u.title || u.label).slice(0, 110), points: [], src: u.n, level: 1 });
-    });
+    /* no headings at all: fall back to one section per unit, but never to a
+       page that holds nothing — that would be a section about a blank page */
+    doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length; })
+      .slice(0, 24).forEach(function(u){
+        sections.push({ title: (u.title || u.label).slice(0, 110), points: [], src: u.n, level: 1 });
+      });
   }
 
   var rules = [], warnings = [], steps = [];
@@ -1029,11 +1089,12 @@ function localStructure(doc){
   });
 
   var numbers = scanNumbers(doc);
-  var first = doc.units.slice(0, 3).map(function(u){ return cleanText(u.title || ''); }).filter(Boolean);
-  var lead = doc.units.slice(0, 2).map(function(u){ return u.text; }).join(' ').replace(/\n/g, ' ').slice(0, 260);
+  var first = doc.units.map(function(u){ return cleanText(u.title || ''); }).filter(Boolean).slice(0, 3);
+  var lead = doc.units.filter(function(u){ return (u.text || '').trim(); }).slice(0, 2)
+    .map(function(u){ return u.text; }).join(' ').replace(/\n/g, ' ').slice(0, 260);
 
   return {
-    title: (first[0] || doc.units[0] && doc.units[0].title || 'ملف بدون عنوان').slice(0, 90),
+    title: (first[0] || (firstContentUnit(doc) || {}).title || 'ملف بدون عنوان').slice(0, 90),
     subtitle: 'استخراج محلي من نص الملف',
     lead: lead || 'ملخص مستخرج من نص الملف.',
     sections: sections,
@@ -1092,7 +1153,7 @@ function computeCoverage(doc, data){
   (data.rules || []).forEach(function(r){ mark(r.src); });
   (data.numbers || []).forEach(function(n){ mark(n.src); });
   (data.warnings || []).forEach(function(w){ mark(w.src); });
-  var last = doc.units[doc.units.length - 1];
+  var last = lastContentUnit(doc);
   var canary = false, canaryProbe = '';
   if (last){
     canaryProbe = cleanText(last.title || String(last.text || '').split('\n')[0] || '').slice(0, 48);
@@ -1338,7 +1399,7 @@ function mergeParts(parts, doc, failures){
   var numbers = scanNumbers(doc);
   var first = parts[0] && parts[0].data || {};
   var data = {
-    title: cleanText(first.title || (doc.units[0] && doc.units[0].title) || 'ملف بدون عنوان').slice(0, 90),
+    title: cleanText(first.title || (firstContentUnit(doc) || {}).title || 'ملف بدون عنوان').slice(0, 90),
     subtitle: cleanText(first.subtitle || ''),
     lead: leads.join(' ').slice(0, 700),
     sections: sections.slice(0, 30),
@@ -1391,6 +1452,15 @@ function aiStructure(doc, provider, key, onStage){
 
 var AXIS_COLORS = ['#c9a227','#7fb069','#d98e5f','#6fa8c9','#c98fb0','#9d8ec9'];
 
+/* cut a long title on a word boundary: slicing mid-word leaves a stray letter */
+function clipWords(s, n){
+  var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  var cut = t.slice(0, n);
+  var space = cut.lastIndexOf(' ');
+  if (space > n * 0.5) cut = cut.slice(0, space);
+  return cut.replace(/[\s،؛:.\-]+$/, '') + '…';
+}
 function chip(src, kind){
   if (!src) return '';
   return '<span class="src">' + esc(shortUnit(kind, src)) + '</span>';
@@ -1407,7 +1477,17 @@ function axesOf(d, max){
   var out = [];
   for (var i = 0; i < secs.length; i += per){
     var grp = secs.slice(i, i + per);
-    out.push({ name: grp[0].title.slice(0, 40), items: grp.map(function(s){ return s.title; }), src: grp[0].src });
+    /* the branch carries what the section actually says; a map of titles alone
+       says nothing the outline does not already say */
+    var items = [];
+    grp.forEach(function(sec){
+      var p0 = (sec.points || []).filter(Boolean)[0];
+      if (p0 && items.length < 5) items.push(p0);
+    });
+    grp.slice(0, 4).forEach(function(sec){
+      if (items.length < 5 && normKey(sec.title) !== normKey(grp[0].title)) items.push(sec.title);
+    });
+    out.push({ name: grp[0].title.slice(0, 40), items: items, src: grp[0].src });
   }
   return out;
 }
@@ -1466,7 +1546,8 @@ function barsHTML(comparisons, kind){
 }
 
 function renderInfo(d, kind){
-  var tiles = (d.numbers || []).slice(0, 4).map(function(n){
+  var tileCount = Math.min(8, (d.numbers || []).length);
+  var tiles = (d.numbers || []).slice(0, 8).map(function(n){
     return '<div class="tile"><b>' + esc(n.value) + (n.unit ? ' ' + esc(n.unit) : '') + '</b><span>' + esc(n.label).slice(0, 70) + '</span></div>';
   }).join('');
   var steps = (stepsOf(d).length ? stepsOf(d) : (d.sections || [])).slice(0, 9)
@@ -1475,7 +1556,8 @@ function renderInfo(d, kind){
   var warns = warnsOf(d).slice(0, 4).map(function(w){ return '<li>' + esc(w.text).slice(0, 120) + chip(w.src, kind) + '</li>'; }).join('');
   var bars = barsHTML(d.comparisons, kind);
   return '<div class="sheet dark" id="sheet-info"><div class="sheet-in">' +
-    '<div class="info-h"><div><div class="k">إنفوجرافيك</div><div class="t">' + esc(d.title).slice(0, 50) + '</div></div><div class="k">' + ar((d.sections || []).length) + ' قسم · ' + ar((d.numbers || []).length) + ' رقم</div></div>' +
+    '<div class="info-h"><div class="k">إنفوجرافيك</div><div class="t">' + esc(clipWords(d.title, 72)) + '</div>' +
+      '<div class="k">' + ar((d.sections || []).length) + ' قسم · ' + ar(tileCount) + ' رقم معروض</div></div>' +
     (tiles ? '<div class="tiles">' + tiles + '</div>' : '') +
     (bars ? '<div class="bars">' + bars + '</div>' : '') +
     '<div class="info-cols"><div class="info-box"><h4>مسار العمل</h4><ol class="steps">' + steps + '</ol></div>' +
@@ -1541,10 +1623,24 @@ function renderOutline(d, doc, kind){
 }
 
 function renderTimeline(d, kind){
-  var list = (d.dates || []).slice(0, 16);
+  var list = (d.dates || []).slice(0, 24);
+  var groups = [];
+  list.forEach(function(x){
+    /* the month name only: Arabic-Indic digits live inside the same Unicode
+       block, so they must be stripped or every date becomes its own group */
+    var bare = String(x.when).replace(/[0-9\u0660-\u0669]/g, ' ').replace(/\s+/g, ' ').trim();
+    var yr = String(x.when).match(/[0-9\u0660-\u0669]{4}/);
+    var key = bare ? (bare + (yr ? ' ' + yr[0] : '')) : 'بدون شهر';
+    var last = groups[groups.length - 1];
+    if (!last || last.key !== key) groups.push({ key: key, items: [x] });
+    else last.items.push(x);
+  });
   var body = list.length
-    ? list.map(function(x){
-        return '<div class="tl"><div class="tl-when">' + esc(x.when) + chip(x.src, kind) + '</div><div class="tl-what">' + esc(x.text).slice(0, 130) + '</div></div>';
+    ? groups.map(function(g){
+        return (g.key && g.key !== 'بدون شهر' ? '<div class="tl-month">' + esc(g.key) + '</div>' : '') +
+          g.items.map(function(x){
+            return '<div class="tl"><div class="tl-when">' + esc(x.when) + chip(x.src, kind) + '</div><div class="tl-what">' + esc(x.text).slice(0, 130) + '</div></div>';
+          }).join('');
       }).join('')
     : '<p class="empty">مفيش تواريخ صريحة في الملف. اللي تحت عناوين الوحدات بترتيبها.</p>' +
       '<ul class="outline">' + (d.sections || []).slice(0, 12).map(function(s){
@@ -1570,17 +1666,157 @@ function renderQuotes(d, kind){
 }
 
 function stageBlock(title, id, html, actions){
-  return '<section class="stage noprint"><h3>' + title + '</h3>' +
+  return '<section class="stage"><h3 class="noprint">' + title + '</h3>' +
     '<div class="scroller" id="sc-' + id + '">' + html + '</div>' +
-    '<div class="acts">' + actions + '</div></section>';
+    '<div class="acts noprint">' + actions + '</div></section>';
 }
 function acts(id, label){
-  return '<button class="primary sm" data-act="png" data-t="' + id + '" data-n="' + label + '">تنزيل PNG</button>' +
-    '<button class="ghost sm" data-act="pdf" data-t="' + id + '" data-n="' + label + '">تنزيل PDF</button>';
+  return '<button class="primary sm" data-act="pdf" data-t="' + id + '" data-n="' + label + '">تنزيل PDF · كل الصفحات</button>' +
+    '<button class="ghost sm" data-act="png" data-t="' + id + '" data-n="' + label + '">تنزيل PNG</button>';
 }
 
 function mdBtn(id){
   return '<button class="ghost sm" data-nb="rep-md" data-r="' + id + '">تنزيل Markdown</button>';
+}
+
+/* ================= pages =================
+   A product is laid out as A4 sheets: every block (a heading, a point, a table
+   row, a quote) goes into a page body whole, and a block is never cut in two.
+   The page on screen is the page that prints and the page that exports. */
+var PAGE_W = 794, PAGE_H = 1123, PAGE_HEAD = 30, PAGE_FOOT = 28;
+var PAGE_PAD = 34 + 26;
+
+function makePage(docTitle, product){
+  var page = document.createElement('div');
+  page.className = 'page';
+  var head = document.createElement('div');
+  head.className = 'pg-head';
+  head.innerHTML = '<span class="pg-doc">' + esc(docTitle) + '</span><span class="pg-prod">' + esc(product) + '</span>';
+  var body = document.createElement('div');
+  body.className = 'pg-body';
+  var foot = document.createElement('div');
+  foot.className = 'pg-foot';
+  page.appendChild(head); page.appendChild(body); page.appendChild(foot);
+  return { page: page, body: body, foot: foot };
+}
+
+function paginate(sheetEl, product){
+  if (!sheetEl || sheetEl.getAttribute('data-paged') === '1') return 0;
+  var inner = sheetEl.querySelector('.sheet-in') || sheetEl;
+  var blocks = Array.prototype.slice.call(inner.children);
+  if (!blocks.length) return 0;
+  var docTitle = (state && (state.name || (state.data && state.data.title))) || '';
+  var prev = sheetEl.style.transform;
+  sheetEl.style.transform = 'none';
+  sheetEl.style.width = PAGE_W + 'px';
+  sheetEl.classList.add('paginated');
+  var pages = [], cur = null;
+  function newPage(){
+    cur = makePage(docTitle, product);
+    pages.push(cur);
+    inner.appendChild(cur.page);
+    return cur;
+  }
+  inner.innerHTML = '';
+  newPage();
+  /* with the body's clip switched off, scrollHeight is the real content height:
+     a block that no longer fits is moved whole to the next page */
+  sheetEl.classList.add('measuring');
+  var limit = PAGE_H - PAGE_PAD - PAGE_HEAD - PAGE_FOOT - 20;
+  /* the sum of the blocks' own heights: the body's scrollHeight is clamped by
+     the page box, so it cannot be trusted for this */
+  function contentHeight(body){
+    var h = 0, kids = body.children;
+    for (var i = 0; i < kids.length; i++){
+      var cs = getComputedStyle(kids[i]);
+      h += kids[i].offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    }
+    return h;
+  }
+  function overflowed(){ return contentHeight(cur.body) > limit; }
+  blocks.forEach(function(block){
+    var tag = block.tagName;
+    var isTable = tag === 'TABLE';
+    var isList = /^(UL|OL)$/.test(tag) || (tag === 'DIV' && block.children.length > 3);
+    if (!isTable && !isList){
+      cur.body.appendChild(block);
+      if (overflowed() && cur.body.children.length > 1){
+        cur.body.removeChild(block);
+        newPage();
+        cur.body.appendChild(block);
+      }
+      return;
+    }
+    /* a table splits by rows and repeats its header; a long list or a grid of
+       cards splits by item — a page never cuts one of them in half */
+    var host = block.cloneNode(false);
+    if (isTable){
+      var head = block.querySelector('thead');
+      if (head) host.appendChild(head.cloneNode(true));
+      host.appendChild(document.createElement('tbody'));
+    }
+    cur.body.appendChild(host);
+    var box = isTable ? host.querySelector('tbody') : host;
+    var items = isTable
+      ? Array.prototype.slice.call(block.querySelectorAll('tbody > tr'))
+      : Array.prototype.slice.call(block.children);
+    items.forEach(function(item){
+      box.appendChild(item);
+      if (overflowed() && box.children.length > 1){
+        box.removeChild(item);
+        newPage();
+        host = block.cloneNode(false);
+        if (isTable){
+          var h2 = block.querySelector('thead');
+          if (h2) host.appendChild(h2.cloneNode(true));
+          host.appendChild(document.createElement('tbody'));
+        }
+        cur.body.appendChild(host);
+        box = isTable ? host.querySelector('tbody') : host;
+        box.appendChild(item);
+      }
+    });
+  });
+  /* a page with little on it takes the height of its content instead of
+     standing there as an empty A4 sheet */
+  pages.forEach(function(pg){
+    if (contentHeight(pg.body) < limit * 0.6) pg.page.classList.add('short');
+  });
+  /* a last page that holds only a stray line is folded back into the page
+     before it, so a product does not end on a page with one sentence on it */
+  while (pages.length > 1){
+    var lastBody = pages[pages.length - 1].body;
+    var prevBody = pages[pages.length - 2].body;
+    var lastH = contentHeight(lastBody);
+    if (lastH > 160 || contentHeight(prevBody) + lastH > limit) break;
+    while (lastBody.firstChild) prevBody.appendChild(lastBody.firstChild);
+    inner.removeChild(pages.pop().page);
+  }
+  sheetEl.classList.remove('measuring');
+  pages.forEach(function(pg, i){
+    pg.foot.innerHTML = '<span>' + esc(docTitle).slice(0, 60) + '</span><span>صفحة ' + ar(i + 1) + ' من ' + ar(pages.length) + '</span>';
+  });
+  sheetEl.style.transform = prev;
+  sheetEl.setAttribute('data-paged', '1');
+  return pages.length;
+}
+
+var PAGE_PRODUCTS = {
+  'sheet-sum': 'ملخص منظم', 'sheet-mind': 'خريطة ذهنية', 'sheet-info': 'إنفوجرافيك',
+  'sheet-one': 'ورقة واحدة', 'sheet-nums': 'أرقام ومقارنات', 'sheet-outline': 'فهرس كامل',
+  'sheet-time': 'خط زمني', 'sheet-quotes': 'اقتباسات', 'sheet-rep-briefing': 'موجز تنفيذي',
+  'sheet-rep-study': 'دليل مراجعة', 'sheet-rep-faq': 'أسئلة شائعة', 'sheet-rep-blog': 'منشور',
+  'sheet-table': 'جدول بيانات', 'sheet-cites': 'توثيق'
+};
+
+function paginateAll(){
+  var counts = {};
+  Object.keys(PAGE_PRODUCTS).forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) counts[id] = paginate(el, PAGE_PRODUCTS[id]);
+  });
+  state.pages = counts;
+  return counts;
 }
 
 function renderAll(d, cov, doc){
@@ -1623,6 +1859,7 @@ function renderAll(d, cov, doc){
              'sheet-rep-briefing','sheet-rep-study','sheet-rep-faq','sheet-rep-blog','sheet-table','sheet-cites'];
   var missing = ids.filter(function(id){ return !document.getElementById(id); });
   if (missing.length) throw new Error('مخرجات ناقصة: ' + missing.join(', '));
+  paginateAll();
   fitSheets();
 }
 
@@ -1653,6 +1890,15 @@ function nbNorm(s){
     .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+/* how much two lines share, 0..1: used to keep one of a set of repeated lines */
+function nbSimilar(a, b){
+  var A = nbNorm(a).split(' ').filter(Boolean), B = nbNorm(b).split(' ').filter(Boolean);
+  if (!A.length || !B.length) return 0;
+  var seen = {}, hit = {}, common = 0;
+  A.forEach(function(w){ seen[w] = 1; });
+  B.forEach(function(w){ if (seen[w] && !hit[w]){ hit[w] = 1; common++; } });
+  return common / (A.length + B.length - common);
 }
 function nbHas(hay, needle){
   var h = nbNorm(hay), q = nbNorm(needle);
@@ -1915,11 +2161,12 @@ function nbReportBriefing(doc, d, corpus){
   var nums = nbNumberClaims(doc, d, corpus);
   var rules = nbRuleClaims(doc, d, corpus);
   var opening = [];
-  nbSentences(doc.units[0] && doc.units[0].text).slice(0, 2).forEach(function(t){
-    var c = nbClaim(doc, corpus, t, 1);
+  var openingUnit = firstContentUnit(doc);
+  nbSentences(openingUnit && openingUnit.text).slice(0, 2).forEach(function(t){
+    var c = nbClaim(doc, corpus, t, openingUnit && openingUnit.n);
     if (c && c.ok) opening.push(c);
   });
-  var lastUnit = doc.units[doc.units.length - 1];
+  var lastUnit = lastContentUnit(doc);
   var scope = null;
   if (lastUnit){
     var ls = nbSentences(lastUnit.text).filter(function(t){ return !nbLooksLikeHeader(t); })[0];
@@ -1938,7 +2185,10 @@ function nbReportBriefing(doc, d, corpus){
     { h:'أرقام أساسية', items: nums.filter(function(n){ return n.ok; }).slice(0, 8).map(function(n){
         return { text: nbClip(n.label, 140), tag: n.value + (n.unit ? ' ' + n.unit : ''), src: n.src, quote: n.quote, ok: true };
       }) },
-    { h:'قواعد وتنبيهات', items: rules.slice(0, 8) },
+    { h:'قواعد وتنبيهات', items: rules.slice(0, 8).concat((d.warnings || []).slice(0, 4).map(function(w){
+        var t = w.text || String(w);
+        return { text: t, src: w.src || null, quote: t, ok: !!w.src };
+      })) },
     { h:'آخر ما في الملف', items: scope ? [scope] : [] }
   ];
   var all = [];
@@ -2002,18 +2252,22 @@ function nbReportFaq(doc, d, corpus){
   var dates = nbDateClaims(doc, d).filter(function(x){ return x.ok; });
   var rules = nbRuleClaims(doc, d, corpus);
   var qa = [];
-  secs.filter(function(s){ return normKey(s.title) !== normKey(d.title || ''); }).slice(0, 6).forEach(function(s){
-    qa.push({ h:'إيه المقصود بـ «' + nbClip(s.title, 60) + '»؟', items: s.points.slice(0, 2) });
-  });
-  nums.slice(0, 4).forEach(function(n){
+  var forms = ['إيه اللي بيقوله الملف عن «', 'إيه التفاصيل المهمة في «', 'إيه اللي لازم تعرفه عن «', 'إيه النقاط الأساسية في «'];
+  secs.filter(function(s){ return normKey(s.title) !== normKey(d.title || '') && (s.points || []).length; })
+    .slice(0, 4).forEach(function(s, i){
+      qa.push({ h: forms[i % forms.length] + nbClip(s.title, 60) + '»؟', items: s.points.slice(0, 3) });
+    });
+  nums.slice(0, 6).forEach(function(n){
     var blanked = n.quote.replace(n.value, '…').replace(/[.،؛]+$/, '');
     if (blanked === n.quote || blanked.length < 24) return;
-    qa.push({ h:'إيه الرقم الناقص هنا: «' + nbClip(blanked, 140) + '»؟', items: [
+    /* a practice question, not a claim that the document has a gap: the number
+       is right there in the file, the question only asks the reader for it */
+    qa.push({ h:'سؤال مراجعة: إيه الرقم اللي الملف ذكره في «' + nbClip(blanked, 140) + '»؟', items: [
       { text: nbClip(n.label, 120), tag: n.value + (n.unit ? ' ' + n.unit : ''), src: n.src, quote: n.quote, ok: true } ] });
   });
-  dates.slice(0, 3).forEach(function(x){
+  dates.slice(0, 4).forEach(function(x){
     var dblank = x.quote.replace(x.when, '…').replace(/[.،؛]+$/, '');
-    qa.push({ h: dblank === x.quote ? ('إيه اللي حصل في ' + x.when + '؟') : ('إيه التاريخ الناقص هنا: «' + nbClip(dblank, 130) + '»؟'), items: [
+    qa.push({ h: dblank === x.quote ? ('سؤال مراجعة: إيه اللي حصل في ' + x.when + '؟') : ('سؤال مراجعة: إيه التاريخ اللي الملف ذكره في «' + nbClip(dblank, 130) + '»؟'), items: [
       { text: nbClip(x.text, 140), tag: x.when, src: x.src, quote: x.quote, ok: true } ] });
   });
   if (rules.length){
@@ -2035,8 +2289,9 @@ function nbReportBlog(doc, d, corpus){
   var secs = nbSectionClaims(doc, d, corpus);
   var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
   var intro = [];
-  nbSentences(doc.units[0] && doc.units[0].text).slice(0, 2).forEach(function(t){
-    var c = nbClaim(doc, corpus, t, 1);
+  var openingUnit = firstContentUnit(doc);
+  nbSentences(openingUnit && openingUnit.text).slice(0, 2).forEach(function(t){
+    var c = nbClaim(doc, corpus, t, openingUnit && openingUnit.n);
     if (c && c.ok) intro.push(c);
   });
   var blocks = [{ h:'المقدمة', items: intro }];
@@ -2048,7 +2303,7 @@ function nbReportBlog(doc, d, corpus){
       return { text: nbClip(n.label, 130), tag: n.value + (n.unit ? ' ' + n.unit : ''), src: n.src, quote: n.quote, ok: true };
     }) });
   }
-  var last = doc.units[doc.units.length - 1];
+  var last = lastContentUnit(doc);
   var close = null;
   if (last){
     var ls = nbSentences(last.text).filter(function(t){ return !nbLooksLikeHeader(t); })[0];
@@ -3000,8 +3255,11 @@ function nbQaSuggestions(doc, corpus){
 function nbBuildAll(doc, d){
   var corpus = nbCorpus(doc);
   var reports = nbBuildReports(doc, d, corpus);
-  var cards = nbBuildCards(doc, d, corpus, 30);
-  var quiz = nbQuizItems(doc, d, corpus, 8);
+  /* a long document earns more cards and more questions: the cap is a
+     readability floor, not a ceiling on what the file has to say */
+  var big = doc.units.length > 20;
+  var cards = nbBuildCards(doc, d, corpus, big ? 40 : 30);
+  var quiz = nbQuizItems(doc, d, corpus, big ? 12 : 8);
   var table = nbTableRows(doc, d, corpus);
   var slides = nbBuildSlides(doc, d, corpus);
   var audio = {
@@ -3027,9 +3285,23 @@ function nbBuildAll(doc, d){
 }
 
 /* ================= exports ================= */
-function capture(el){
+function capture(el, width){
+  var w = width || 900;
   return html2canvas(el, { scale:2, backgroundColor:null, useCORS:true, logging:false,
-    windowWidth:900, width:900, height:el.offsetHeight });
+    windowWidth:w, width:w, height:el.offsetHeight });
+}
+/* every product is exported page by page: the same A4 sheets the screen shows */
+function sheetPages(el){
+  var pages = el.querySelectorAll('.page');
+  return pages.length ? Array.prototype.slice.call(pages) : [el];
+}
+function capturePages(el){
+  var pages = sheetPages(el);
+  return pages.reduce(function(chain, page){
+    return chain.then(function(acc){
+      return capture(page, page.classList.contains('page') ? PAGE_W : 900).then(function(c){ acc.push(c); return acc; });
+    });
+  }, Promise.resolve([]));
 }
 function saveBlob(blob, name){
   var url = URL.createObjectURL(blob);
@@ -3043,9 +3315,17 @@ function doPng(target, label){
   if (!el){ showErr('مفيش صفحة اسمها ' + label + '.'); return; }
   var prev = el.style.transform;
   el.style.transform = 'none';
-  capture(el).then(function(canvas){
+  /* the export library can fail to load from the first CDN: retry it rather
+     than dying with "html2canvas is not defined" on the reader's first click */
+  ensureLib('html2canvas').then(function(){ return capturePages(el); }).then(function(canvases){
     el.style.transform = prev;
-    canvas.toBlob(function(b){ saveBlob(b, 'malaff-' + label + '.png'); }, 'image/png');
+    canvases.forEach(function(c, i){
+      setTimeout(function(){
+        c.toBlob(function(b){
+          saveBlob(b, 'malaff-' + label + (canvases.length > 1 ? '-p' + (i + 1) : '') + '.png');
+        }, 'image/png');
+      }, i * 700);
+    });
   }).catch(function(e){ showErr('فشل توليد الصورة: ' + msgOf(e)); el.style.transform = prev; });
 }
 function doPdf(target, label){
@@ -3053,26 +3333,19 @@ function doPdf(target, label){
   if (!el){ showErr('مفيش صفحة اسمها ' + label + '.'); return; }
   var prev = el.style.transform;
   el.style.transform = 'none';
-  capture(el).then(function(canvas){
+  ensureLib('html2canvas').then(function(){ return ensureLib('jspdf'); }).then(function(){ return capturePages(el); }).then(function(canvases){
     el.style.transform = prev;
     var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!jsPDF) throw new Error('مكتبة jsPDF مش محمّلة.');
     var pdf = new jsPDF({ unit:'pt', format:'a4', compress:true });
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
-    var margin = 18, imgW = pw - margin * 2, ratio = canvas.width / imgW;
-    var pageSliceH = Math.floor((ph - margin * 2) * ratio);
-    var y = 0, first = true;
-    while (y < canvas.height){
-      var sliceH = Math.min(pageSliceH, canvas.height - y);
-      var c2 = document.createElement('canvas');
-      c2.width = canvas.width; c2.height = sliceH;
-      var ctx = c2.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c2.width, c2.height);
-      ctx.drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-      if (!first) pdf.addPage();
-      pdf.addImage(c2.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, sliceH / ratio);
-      first = false; y += sliceH;
-    }
+    canvases.forEach(function(c, i){
+      if (i) pdf.addPage();
+      /* a full page fills the sheet; a short page keeps its own height and the
+         rest of the sheet stays white, so nothing is stretched */
+      var h = Math.min(ph, pw * (c.height / c.width));
+      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, h);
+    });
     pdf.save('malaff-' + label + '.pdf');
   }).catch(function(e){ showErr('فشل توليد الـPDF: ' + msgOf(e)); el.style.transform = prev; });
 }
