@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>من ملف إلى مخرجات كاملة — جوه المتصفح</title>
+<title>نوطة — من ملف لمخرجات تفهمها</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800;900&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -417,6 +417,13 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .prog-detail{color:var(--ink-2)}
 
 /* stage + interactive blocks */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;margin:6px 0 2px;position:sticky;top:0;z-index:60;
+  background:linear-gradient(var(--bg) 78%,rgba(246,246,243,0));-webkit-overflow-scrolling:touch}
+.tab{border:1px solid var(--line-2);background:#fff;color:var(--ink-2);border-radius:999px;padding:8px 15px;font-size:13.5px;
+  font-weight:600;white-space:nowrap;cursor:pointer}
+.tab:hover{background:var(--surface-2);color:var(--ink)}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stage.tab-hidden{display:none !important}
 .stage h3{color:var(--ink);font-size:14.5px;font-weight:700;margin:22px 0 8px}
 .scroller{background:#eeebe4;border:1px solid var(--line);border-radius:14px}
 .nbx{background:var(--surface);border:1px solid var(--line);border-radius:14px}
@@ -486,7 +493,7 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 <div class="app">
   <aside class="rail noprint" id="rail">
     <div class="rail-top">
-      <span class="rail-brand">ملف</span>
+      <span class="rail-brand">نوطة</span>
       <button class="rail-add" id="railAdd" type="button" title="أضف ملف">+</button>
     </div>
     <div class="rail-list" id="railSources">
@@ -500,8 +507,8 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
   <div class="main">
   <header class="noprint">
     <button class="rail-toggle noprint" id="railToggle" type="button" aria-label="الملفات">☰</button>
-    <h1>من ملف واحد… لمخرجات كاملة</h1>
-    <p class="lead">ارفع PDF أو Word أو PowerPoint، والنص بيتقرأ جوه المتصفح نفسه. ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.</p>
+    <h1>نوطة</h1>
+    <p class="lead">دفترك من الملف: ملخص، فلاش كاردز، خريطة ذهنية، وملخص صوتي — والنص بيتقرأ جوه المتصفح نفسه. ومعاهم ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.</p>
   </header>
 
   <section class="panel noprint" id="keyPanel">
@@ -570,6 +577,7 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
     </div>
   </section>
 
+  <nav class="tabs noprint" id="tabs" aria-label="مخرجات نوطة"></nav>
   <main id="out" class="stage"></main>
   </div>
 </div>
@@ -2078,7 +2086,7 @@ function renderQuotes(d, kind){
 }
 
 function stageBlock(title, id, html, actions){
-  return '<section class="stage"><h3 class="noprint">' + title + '</h3>' +
+  return '<section class="stage" data-p="' + id + '"><h3 class="noprint">' + title + '</h3>' +
     '<div class="scroller" id="sc-' + id + '">' + html + '</div>' +
     '<div class="acts noprint">' + actions + '</div></section>';
 }
@@ -2281,6 +2289,7 @@ function renderAll(d, cov, doc, fromRail){
   if (missing.length) throw new Error('مخرجات ناقصة: ' + missing.join(', '));
   paginateAll();
   fitSheets();
+  nbApplyTab();
 }
 
 
@@ -2343,11 +2352,49 @@ function nbSelectSource(i){
   var nw = $('railNew');
   if (nw) nw.addEventListener('click', function(){ document.body.classList.remove('rail-open'); $('reset').click(); });
   document.addEventListener('click', function(e){
+    var tb = e.target.closest ? e.target.closest('[data-tab]') : null;
+    if (tb){ nbSetTab(tb.getAttribute('data-tab')); return; }
     var b = e.target.closest ? e.target.closest('[data-rail]') : null;
     if (b){ document.body.classList.remove('rail-open'); nbSelectSource(parseInt(b.getAttribute('data-rail'), 10)); }
   });
   nbRailRender();
 })();
+
+
+/* ---------- the four things a student actually uses, then everything else ---------- */
+var NB_TABS = [
+  { id:'sum',   name:'ملخص عام',     blocks:['sum'] },
+  { id:'cards', name:'فلاش كاردز',   blocks:['cards','quiz'] },
+  { id:'mind',  name:'خريطة ذهنية',  blocks:['mind'] },
+  { id:'audio', name:'ملخص صوتي',    blocks:['audio'] },
+  { id:'qa',    name:'اسأل الملف',   blocks:['qa'] },
+  { id:'more',  name:'المزيد',       blocks:['info','one','nums','outline','time','quotes','rep-brief','rep-study','rep-faq','rep-blog','slides','video','table','cites'] }
+];
+
+function nbTabsRender(){
+  var bar = $('tabs');
+  if (!bar) return;
+  var active = state.tab || 'sum';
+  bar.innerHTML = NB_TABS.map(function(t){
+    return '<button type="button" class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '">' + t.name + '</button>';
+  }).join('');
+}
+
+function nbApplyTab(){
+  var active = state.tab || 'sum';
+  var def = NB_TABS.filter(function(t){ return t.id === active; })[0] || NB_TABS[0];
+  Array.prototype.forEach.call(document.querySelectorAll('#out > .stage'), function(st){
+    var pid = st.getAttribute('data-p');
+    st.classList.toggle('tab-hidden', def.blocks.indexOf(pid) < 0);
+  });
+  nbTabsRender();
+}
+
+function nbSetTab(id){
+  state.tab = id;
+  nbApplyTab();
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e){}
+}
 
 function fitSheets(){
   var w = document.querySelector('.scroller');
