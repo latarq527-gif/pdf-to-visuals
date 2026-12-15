@@ -81,6 +81,15 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .sum-h .mark{flex:0 0 auto;font-family:var(--nk);font-weight:800;font-size:12px;color:#fff;background:var(--ink);border-radius:999px;padding:6px 12px}
 .sum-lead{font-family:var(--nn);font-size:16px;line-height:2;color:#2b271f;margin:16px 0 18px}
 .sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sum-box.wide{grid-column:1/-1}
+.sum-cap{font-family:var(--nk);font-weight:800;font-size:15px;margin:18px 0 8px;color:#1b1710}
+.sum-list{margin:0;padding-inline-start:18px}
+.sum-list li{font-size:13px;line-height:1.8;margin:0 0 4px;color:#332e24}
+.sec-list{margin:0;padding-inline-start:18px}
+.sec-list>li.sec{margin:0 0 10px;font-size:13.5px;line-height:1.8;color:#1b1710}
+.sec-list>li.sec>b{font-family:var(--nk);font-size:13.5px;color:#1b1710}
+.sec-list>li.sec ul{margin:4px 0 0;padding-inline-start:16px;list-style:disc}
+.sec-list>li.sec ul li{font-size:12.5px;line-height:1.75;color:#3a3428;margin:0 0 3px}
 .sum-box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffdf7}
 .sum-box h4{font-family:var(--nk);font-weight:800;font-size:15px;margin:0 0 8px}
 .sum-box ol,.sum-box ul{margin:0;padding-inline-start:18px}
@@ -234,12 +243,16 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .nbx-block ul{margin:0;padding-inline-start:18px;color:#cfd8cb;font-size:12.5px;line-height:1.9}
 .nbx-block.warn ul{color:#e8c9a8}
 .nbx-ok{color:#9fd39f;font-size:13px}
-.flash{margin:12px 0;min-height:190px;border-radius:14px;background:#18211a;border:1px solid #33402f;padding:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center}
-.flash:hover{border-color:#5a6b52}
+.flash{margin:12px 0;min-height:210px;border-radius:16px;background:linear-gradient(150deg,#1a241c 0%,#111713 65%);border:1px solid #33402f;padding:22px 24px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden}
+.flash:hover{border-color:var(--acc,#c9a227)}
+.flash:before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:var(--acc,#c9a227)}
 .flash-side{width:100%}
-.flash-tag{font-size:11px;color:#9fb39a;margin-bottom:8px}
-.flash-text{font-size:16px;line-height:1.95;color:#f4eedd;white-space:pre-line}
-.flash-src{margin-top:10px;font-size:11.5px;color:#a8b6a2}
+.flash-tag{font-size:11.5px;color:var(--acc,#c9a227);margin-bottom:10px;letter-spacing:.04em;font-weight:700}
+.flash-text{font-size:18px;line-height:1.95;color:#f6f1e3;white-space:pre-line;font-family:var(--nk);font-weight:600}
+.flash-hint{margin-top:12px;font-size:11px;color:#7f8c7c}
+.flash-src{margin-top:12px;font-size:11.5px;color:#a8b6a2}
+.flash-bar{height:6px;border-radius:99px;background:#1d2620;overflow:hidden;margin:4px 0 0}
+.flash-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#7fb069);transition:width .25s}
 .quiz-q{font-size:15px;line-height:1.95;color:#f4eedd;margin:12px 0 10px}
 .quiz-hint{font-size:12.5px;color:#d8c58a;margin:0 0 8px}
 .quiz-opts{display:grid;gap:8px}
@@ -256,14 +269,21 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .audio-line.on{background:#1d2a1e}
 .audio-who{color:#d8c58a;font-family:var(--nk);font-size:12px;min-width:46px}
 .audio-text{flex:1}
+.video-canvas{width:100%;max-width:960px;display:block;margin:12px auto 8px;border-radius:12px;border:1px solid #2c3a2d;background:#0b0f0c}
+.video-bar{height:6px;border-radius:99px;background:#1d2620;overflow:hidden;margin:0 0 4px}
+.video-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#7fb069);transition:width .2s}
 .slide-outline{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .slide-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfd8cb;background:#18211a;border:1px solid #33402f;border-radius:8px;padding:5px 9px;cursor:pointer}
 .slide-grid{display:grid;gap:12px;margin-top:10px}
-.slide{width:100%;aspect-ratio:16/9;background:#0f1310;border:1px solid #33402f;border-radius:10px;overflow:hidden;color:#f2ecdd;position:relative}
-.slide-in{padding:30px 34px 44px;height:100%;display:flex;flex-direction:column;justify-content:center}
-.slide h3{font-family:var(--nk);font-size:29px;margin:0 0 14px;line-height:1.4}
-.slide ul{margin:0;padding-inline-start:20px;font-size:17px;line-height:1.7}
-.slide ul li{margin:0 0 9px}
+.slide{width:100%;aspect-ratio:16/9;background:#0f1310;border:1px solid #2c3a2d;border-radius:12px;overflow:hidden;color:#f2ecdd;position:relative}
+.slide:before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:8px;background:var(--acc,#c9a227)}
+.slide-in{padding:34px 40px 46px;height:100%;display:flex;flex-direction:column;justify-content:center}
+.slide-kicker{font-family:var(--nk);font-size:12px;letter-spacing:.16em;color:var(--acc,#c9a227);margin:0 0 8px;font-weight:700}
+.slide h3{font-family:var(--nk);font-size:31px;margin:0 0 16px;line-height:1.4}
+.slide ul{margin:0;padding:0;list-style:none;font-size:17px;line-height:1.75}
+.slide ul li{position:relative;margin:0 0 12px;padding-inline-start:22px}
+.slide ul li:before{content:'';position:absolute;inset-inline-start:0;top:11px;width:9px;height:9px;border-radius:2px;background:var(--acc,#c9a227)}
+.slide-no{position:absolute;bottom:12px;inset-inline-end:34px;font-size:11px;color:#8a978a}
 .slide-sub{font-size:15px;color:#a9b6a6;margin:0}
 .slide-foot{position:absolute;bottom:12px;inset-inline-start:34px;font-size:11px;color:#7d8a7a}
 .slide-title h3{font-size:38px}
@@ -283,6 +303,11 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .qa-tag{display:inline-block;font-family:var(--nk);font-size:11px;color:#cfe3c8;background:#1e2a1f;border:1px solid #3b4d3a;border-radius:999px;padding:1px 8px;margin-bottom:4px}
 .qa-entry.none .qa-tag{color:#f0cdb4;background:#2a1e17;border-color:#5a3f2f}
 .qa-caveat{margin:4px 0;font-size:12px;color:#e0c79a;background:#221b12;border:1px solid #4a3a22;border-radius:8px;padding:5px 9px}
+.qa-ai{margin:6px 0;font-size:13.5px;line-height:2;color:#eef3ea}
+.qa-quotes{margin-top:10px;border-top:1px solid #2c3a2d;padding-top:8px}
+.qa-sub{font-size:11px;color:#9aa79a;margin-bottom:5px}
+.qa-quotes ul{margin:0;padding:0;list-style:none}
+.qa-quotes li{font-size:12px;color:#c8d2c4;border-inline-start:2px solid #b98b2e;padding-inline-start:8px;margin:0 0 6px}
 .qa-src{margin-top:6px;font-size:11.5px;color:#9fb39a}
 .qa-near{margin-top:8px;font-size:12px;color:#bdb4a4}
 .qa-near ul{margin:6px 0 0;padding:0;list-style:none}
@@ -481,10 +506,57 @@ function ensureLib(name){
 }
 
 /* ---------------- text helpers ---------------- */
+/* Arabic PDFs very often store each glyph in its presentation form
+   (U+FB50..U+FEFF: «ﺗ ﺠ ﻬ ﻴ ﺰ»), so no word matches anything the reader types.
+   Every contextual form is folded back to its base letter here, before any
+   other repair, so search, headings and citations work on real words. */
+var AR_PRESENTATION = (function(){
+  var map = {}, src = 'FB50:0671,FB51:0671,FB52:067B,FB53:067B,FB54:067B,FB55:067B,FB56:067E,FB57:067E,FB58:067E,FB59:067E,FB5A:0680,FB5B:0680,FB5C:0680,FB5D:0680,FB5E:067A,FB5F:067A,FB60:067A,FB61:067A,FB62:067F,FB63:067F,FB64:067F,FB65:067F,FB66:0679,FB67:0679,FB68:0679,FB69:0679,FB6A:06A4,FB6B:06A4,FB6C:06A4,FB6D:06A4,FB6E:06A6,FB6F:06A6,FB70:06A6,FB71:06A6,FB72:0684,FB73:0684,FB74:0684,FB75:0684,FB76:0683,FB77:0683,FB78:0683,FB79:0683,FB7A:0686,FB7B:0686,FB7C:0686,FB7D:0686,FB7E:0687,FB7F:0687,FB80:0687,FB81:0687,FB82:068D,FB83:068D,FB84:068C,FB85:068C,FB86:068E,FB87:068E,FB88:0688,FB89:0688,FB8A:0698,FB8B:0698,FB8C:0691,FB8D:0691,FB8E:06A9,FB8F:06A9,FB90:06A9,FB91:06A9,FB92:06AF,FB93:06AF,FB94:06AF,FB95:06AF,FB96:06B3,FB97:06B3,FB98:06B3,FB99:06B3,FB9A:06B1,FB9B:06B1,FB9C:06B1,FB9D:06B1,FB9E:06BA,FB9F:06BA,FBA0:06BB,FBA1:06BB,FBA2:06BB,FBA3:06BB,FBA4:06C0,FBA5:06C0,FBA6:06C1,FBA7:06C1,FBA8:06C1,FBA9:06C1,FBAA:06BE,FBAB:06BE,FBAC:06BE,FBAD:06BE,FBAE:06D2,FBAF:06D2,FBB0:06D3,FBB1:06D3,FBD3:06AD,FBD4:06AD,FBD5:06AD,FBD6:06AD,FBD7:06C7,FBD8:06C7,FBD9:06C6,FBDA:06C6,FBDB:06C8,FBDC:06C8,FBDD:0677,FBDE:06CB,FBDF:06CB,FBE0:06C5,FBE1:06C5,FBE2:06C9,FBE3:06C9,FBE4:06D0,FBE5:06D0,FBE6:06D0,FBE7:06D0,FBFC:06CC,FBFD:06CC,FBFE:06CC,FBFF:06CC,FC43:06440627,FC86:06440627,FE80:0621,FE81:0622,FE82:0622,FE83:0623,FE84:0623,FE85:0624,FE86:0624,FE87:0625,FE88:0625,FE89:0626,FE8A:0626,FE8B:0626,FE8C:0626,FE8D:0627,FE8E:0627,FE8F:0628,FE90:0628,FE91:0628,FE92:0628,FE93:0629,FE94:0629,FE95:062A,FE96:062A,FE97:062A,FE98:062A,FE99:062B,FE9A:062B,FE9B:062B,FE9C:062B,FE9D:062C,FE9E:062C,FE9F:062C,FEA0:062C,FEA1:062D,FEA2:062D,FEA3:062D,FEA4:062D,FEA5:062E,FEA6:062E,FEA7:062E,FEA8:062E,FEA9:062F,FEAA:062F,FEAB:0630,FEAC:0630,FEAD:0631,FEAE:0631,FEAF:0632,FEB0:0632,FEB1:0633,FEB2:0633,FEB3:0633,FEB4:0633,FEB5:0634,FEB6:0634,FEB7:0634,FEB8:0634,FEB9:0635,FEBA:0635,FEBB:0635,FEBC:0635,FEBD:0636,FEBE:0636,FEBF:0636,FEC0:0636,FEC1:0637,FEC2:0637,FEC3:0637,FEC4:0637,FEC5:0638,FEC6:0638,FEC7:0638,FEC8:0638,FEC9:0639,FECA:0639,FECB:0639,FECC:0639,FECD:063A,FECE:063A,FECF:063A,FED0:063A,FED1:0641,FED2:0641,FED3:0641,FED4:0641,FED5:0642,FED6:0642,FED7:0642,FED8:0642,FED9:0643,FEDA:0643,FEDB:0643,FEDC:0643,FEDD:0644,FEDE:0644,FEDF:0644,FEE0:0644,FEE1:0645,FEE2:0645,FEE3:0645,FEE4:0645,FEE5:0646,FEE6:0646,FEE7:0646,FEE8:0646,FEE9:0647,FEEA:0647,FEEB:0647,FEEC:0647,FEED:0648,FEEE:0648,FEEF:0649,FEF0:0649,FEF1:064A,FEF2:064A,FEF3:064A,FEF4:064A,FEF5:06440622,FEF6:06440622,FEF7:06440623,FEF8:06440623,FEF9:06440625,FEFA:06440625,FEFB:06440627,FEFC:06440627';
+  src.split(',').forEach(function(pair){
+    var a = pair.split(':');
+    if (a.length !== 2) return;
+    map[String.fromCharCode(parseInt(a[0], 16))] = a[1].replace(/..../g, function(h){ return String.fromCharCode(parseInt(h, 16)); });
+  });
+  return map;
+})();
+var AR_PRESENTATION_RE = /[\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+function normalizeArabicGlyphs(s){
+  var t = String(s == null ? '' : s);
+  if (!AR_PRESENTATION_RE.test(t)){ AR_PRESENTATION_RE.lastIndex = 0; return t; }
+  AR_PRESENTATION_RE.lastIndex = 0;
+  return t.replace(AR_PRESENTATION_RE, function(ch){ return AR_PRESENTATION[ch] || ch; });
+}
+function hasArabicGlyphs(s){ return /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(s == null ? '' : s)); }
+
+/* A glyph-by-glyph PDF still leaves a lone letter or a lone diacritic on its own
+   ("ت حرث", "ي ُغرس", "الصفو ف"). A one-letter Arabic token is never a word, so it
+   goes back into the word it was cut from. */
+function fixGlyphWords(line){
+  var toks = String(line || '').split(' ').filter(function(t){ return t.length; });
+  if (toks.length < 2) return toks.join(' ');
+  var lone = /^([\u0621-\u064A]{1,2})([.،,؛:!?؟]*)$/;
+  var marks = /^[\u064B-\u0652\u0670\u0640]+$/;
+  var STANDALONE = { 'من':1,'في':1,'لا':1,'ما':1,'هو':1,'هي':1,'أن':1,'إن':1,'قد':1,'كل':1,'بل':1,'ثم':1,
+    'أو':1,'أي':1,'أم':1,'لم':1,'لن':1,'هل':1,'عن':1,'مع':1,'ذو':1,'به':1,'له':1,'و':1,'ف':1,'ب':1,'ل':1,'ك':1 };
+  function isLone(t){ var m = t.match(lone); return !!m && !STANDALONE[m[1]]; }
+  if (isLone(toks[0])){ var m0 = toks[0].match(lone); toks[1] = m0[1] + toks[1] + m0[2]; toks.shift(); }
+  var out = [];
+  toks.forEach(function(t){
+    if (out.length && marks.test(t)){ out[out.length - 1] += t; return; }
+    if (out.length && isLone(t) && out[out.length - 1].replace(/[^\u0621-\u064A]/g, '').length >= 3){
+      var m = t.match(lone);
+      out[out.length - 1] += m[1] + m[2];
+      return;
+    }
+    out.push(t);
+  });
+  return out.join(' ');
+}
+
 /* Some PDFs emit a decomposed lam-alef ("األول" instead of "الأول"); repair it so
    headings match and the sheets read correctly. */
 function fixArabicArtifacts(s){
-  return String(s == null ? '' : s)
+  return normalizeArabicGlyphs(s)
     .replace(/\u0627\u0623\u0644/g, '\u0627\u0644\u0623')
     .replace(/\u0627\u0625\u0644/g, '\u0627\u0644\u0625')
     .replace(/\u0627\u0622\u0644/g, '\u0627\u0644\u0622');
@@ -494,6 +566,7 @@ function cleanText(s){
     .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\u00a0/g, ' ')
     .replace(/[ \t]+/g, ' ')
+    .replace(/\s+([.،,؛:!?؟])/g, '$1')
     .replace(/\s*\n\s*/g, '\n')
     .trim();
 }
@@ -524,16 +597,40 @@ function extractPdf(buf, onUnit){
           chain = chain.then(function(){
             return pdf.getPage(n).then(function(page){
               return page.getTextContent().then(function(tc){
-                var rows = {};
+                var rows = {}, glyphPage = false, spaceItems = false;
                 (tc.items || []).forEach(function(it){
                   if (!it || typeof it.str !== 'string') return;
                   var t = it.transform, y = Math.round(t[5] / 4) * 4;
-                  (rows[y] = rows[y] || []).push({ x: t[4], s: it.str });
+                  if (hasArabicGlyphs(it.str)) glyphPage = true;
+                  if (it.str.indexOf(' ') > -1) spaceItems = true;
+                  (rows[y] = rows[y] || []).push({
+                    x: t[4], w: Math.abs(it.width || 0), s: it.str,
+                    h: Math.abs(t[3]) || it.height || 10
+                  });
                 });
                 var ys = Object.keys(rows).map(Number).sort(function(a, b){ return b - a; });
                 var lines = ys.map(function(y){
-                  return rows[y].sort(function(a, b){ return b.x - a.x; })
-                    .map(function(o){ return o.s; }).join(' ').replace(/\s+/g, ' ').trim();
+                  var items = rows[y].sort(function(a, b){ return b.x - a.x; });
+                  if (!glyphPage){
+                    return normalizeArabicGlyphs(items.map(function(o){ return o.s; }).join(' ')).replace(/\s+/g, ' ').trim();
+                  }
+                  /* one glyph per item: the glyphs of a word are glued back
+                     together, and a space is only a real gap between blocks of
+                     text (a column, a table cell), never between two letters */
+                  var out = '', prev = null;
+                  var far = spaceItems ? 0.5 : 0.22;
+                  items.forEach(function(o){
+                    if (prev){
+                      var gap = prev.x - (o.x + o.w);
+                      var size = Math.max(6, o.h || prev.h || 10);
+                      if (gap > size * far) out += ' ';
+                    }
+                    /* a zero-width space is a PDF writer artifact inside a word,
+                       not a gap between two words */
+                    if (!(/^\s+$/.test(o.s) && Math.abs(o.w) < Math.max(1, (o.h || 10) * 0.12))) out += o.s;
+                    prev = o;
+                  });
+                  return fixGlyphWords(normalizeArabicGlyphs(out).replace(/\s+/g, ' ').trim());
                 }).filter(function(l){ return l.length; });
                 units.push({ n: n, label: unitLabel('pdf', n), title: lines[0] || '', text: lines.join('\n') });
                 if (onUnit) { try { onUnit(n, pdf.numPages, units); } catch(e){} }
@@ -1039,31 +1136,80 @@ function scanQuotes(doc){
 }
 
 /* ---- local structurer over the whole document (no key, no network) ---- */
+/* Substantive sentences of one unit: a statement, not a heading or a label. */
+function nbSubstantive(text, max, minLen){
+  var out = [], seen = {};
+  minLen = minLen || 24;
+  nbSentences(text).forEach(function(t){
+    if (out.length >= (max || 6)) return;
+    var x = nbStripMarker(cleanText(t));
+    if (x.length < minLen || x.length > 320) return;
+    if (nbLooksLikeHeader(x)) return;
+    if (/^[^:]{2,30}[:：]\s*$/.test(x)) return;
+    var k = normKey(x);
+    if (!k || seen[k]) return;
+    seen[k] = 1;
+    out.push(x);
+  });
+  return out;
+}
+
 function localStructure(doc){
-  var sections = [];
-  var seenTitles = {};
-  (doc.outline || []).forEach(function(o){
-    var t = cleanText(o.title);
+  var sections = [], seenTitles = {}, covered = {};
+  var outl = (doc.outline || []).filter(function(o){ return o && doc.units[o.unit - 1]; });
+
+  function addSection(title, points, src, level){
+    var t = cleanText(title || '');
     if (!t || t.length < 3) return;
     var key = normKey(t);
     if (seenTitles[key]) return;
     seenTitles[key] = 1;
-    var unit = doc.units[o.unit - 1];
-    var points = [];
-    if (unit){
-      String(unit.text || '').split('\n').forEach(function(l){
-        var s = cleanText(l);
-        if (points.length < 3 && s && normKey(s) !== normKey(t) && s.length > 12 && s.length < 120) points.push(s);
+    sections.push({ title: t.slice(0, 110), points: points || [], src: src || null, level: level || 1 });
+  }
+  function pointsFromUnits(from, to, max, title){
+    var pts = [], seen = {};
+    for (var n = from; n <= to; n++){
+      var u = doc.units[n - 1];
+      if (!u) continue;
+      if (cleanText((u.title || '') + ' ' + (u.text || '')).length < 8) continue;
+      covered[n] = 1;
+      nbSubstantive(u.text, 8).forEach(function(x){
+        if (pts.length >= max) return;
+        var k = normKey(x);
+        if (seen[k] || k === normKey(title)) return;
+        seen[k] = 1;
+        pts.push(x);
       });
     }
-    sections.push({ title: t.slice(0, 110), points: points, src: o.unit || null, level: o.level || 1 });
+    return pts;
+  }
+
+  /* A heading opens a section, and the section carries every substantive line
+     under it until the next heading — not just the first three lines. */
+  if (outl.length >= 3){
+    outl.forEach(function(o, i){
+      var from = o.unit;
+      var to = (outl[i + 1] && outl[i + 1].unit >= from) ? outl[i + 1].unit : from;
+      addSection(o.title, pointsFromUnits(from, Math.min(to, doc.units.length), 8, o.title), from, o.level || 1);
+    });
+  }
+
+  /* Every page that holds text is represented: an outline that covers a third
+     of the file is a table of contents, not a summary of the file. */
+  var uncovered = doc.units.filter(function(u){
+    return !covered[u.n] && cleanText((u.title || '') + ' ' + (u.text || '')).length > 24;
+  });
+  uncovered.forEach(function(u){
+    if (sections.length >= 60) return;
+    var pts = nbSubstantive(u.text, 5);
+    var title = cleanText(u.title || '') || (pts[0] || '').slice(0, 70) || u.label;
+    addSection(title, pts, u.n, 2);
+    covered[u.n] = 1;
   });
   if (!sections.length){
-    /* no headings at all: fall back to one section per unit, but never to a
-       page that holds nothing — that would be a section about a blank page */
     doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length; })
-      .slice(0, 24).forEach(function(u){
-        sections.push({ title: (u.title || u.label).slice(0, 110), points: [], src: u.n, level: 1 });
+      .slice(0, 60).forEach(function(u){
+        addSection((u.title || u.label).slice(0, 110), nbSubstantive(u.text, 4), u.n, 1);
       });
   }
 
@@ -1493,31 +1639,42 @@ function axesOf(d, max){
 }
 
 function renderSummary(d, cov, kind){
-  var secs = (d.sections || []).slice(0, 14).map(function(s){
-    return '<li>' + esc(s.title).slice(0, 90) + chip(s.src, kind) + '</li>';
+  var secs = (d.sections || []).map(function(s){
+    var pts = (s.points || []).map(function(p){
+      var t = typeof p === 'string' ? p : ((p && p.text) || '');
+      return t ? '<li>' + esc(t) + '</li>' : '';
+    }).join('');
+    return '<li class="sec"><b>' + esc(s.title).slice(0, 130) + chip(s.src, kind) + '</b>' +
+      (pts ? '<ul>' + pts + '</ul>' : '') + '</li>';
   }).join('');
-  var more = (d.sections || []).length > 14
-    ? '<li class="more">+ ' + ar((d.sections || []).length - 14) + ' قسم في «الفهرس الكامل»</li>' : '';
-  var rules = rulesOf(d).slice(0, 10).map(function(r){
-    return '<li>' + esc(r.text).slice(0, 150) + chip(r.src, kind) + '</li>';
+  var rules = rulesOf(d).map(function(r){
+    return '<li>' + esc(r.text).slice(0, 200) + chip(r.src, kind) + '</li>';
   }).join('');
-  var nums = (d.numbers || []).slice(0, 6).map(function(n){
+  var steps = stepsOf(d).slice(0, 30).map(function(x){
+    return '<li>' + esc(x.text).slice(0, 160) + chip(x.src, kind) + '</li>';
+  }).join('');
+  var nums = (d.numbers || []).slice(0, 10).map(function(n){
     return '<div class="num"><b>' + esc(n.value) + (n.unit ? ' ' + esc(n.unit) : '') + '</b><span>' + esc(n.label).slice(0, 60) + '</span></div>';
   }).join('');
   var covLine = cov
     ? ('اتقرأ: ' + ar(cov.units) + ' وحدة · ' + ar(cov.chars) + ' حرف · اتغطى في الملخص: ' + ar(cov.sectionsOut) + ' قسم · آخر وحدة (' + esc(cov.lastLabel) + '): ' + (cov.canary ? 'ظاهرة ✓' : 'مش ظاهرة — راجع الفهرس'))
     : '';
+  var nSec = (d.sections || []).length;
+  var nPts = (d.sections || []).reduce(function(a, s){ return a + (s.points || []).length; }, 0);
+  /* every block here is a direct child of the sheet body, so the A4 paginator
+     can split the lists by item instead of moving one tall box whole */
   return '<div class="sheet" id="sheet-sum"><div class="sheet-in">' +
     '<div class="sum-h"><div><div class="eyebrow">ملخص منظم</div><div class="t">' + esc(d.title).slice(0, 90) + '</div>' +
     '<div class="s">' + esc(d.subtitle || '') + '</div></div><div class="mark">' + (d.source === 'ai' ? 'نموذج' : 'محلي') + '</div></div>' +
     '<p class="sum-lead">' + esc(d.lead) + '</p>' +
-    '<div class="sum-grid"><div class="sum-box"><h4>أقسام الملف (' + ar((d.sections || []).length) + ')</h4><ol>' + secs + more + '</ol></div>' +
-    '<div class="sum-box"><h4>قواعد ملزمة</h4><ul>' + rules + '</ul></div></div>' +
+    '<div class="sum-cap">أقسام الملف — ' + ar(nSec) + ' قسم · ' + ar(nPts) + ' نقطة</div>' +
+    '<ol class="sec-list">' + secs + '</ol>' +
+    (rules ? '<div class="sum-cap">قواعد ملزمة (' + ar(rulesOf(d).length) + ')</div><ul class="sum-list">' + rules + '</ul>' : '') +
+    (steps ? '<div class="sum-cap">خطوات (' + ar(stepsOf(d).length) + ')</div><ul class="sum-list">' + steps + '</ul>' : '') +
     (nums ? '<div class="numstrip">' + nums + '</div>' : '') +
     '<div class="foot"><span>' + esc(state.name) + ' · ' + ar(cov ? cov.units : 0) + ' وحدة</span><span>' + esc(covLine) + '</span></div>' +
     '</div></div>';
 }
-
 function renderMind(d, kind){
   var axes = axesOf(d, 8);
   var body = axes.map(function(a, i){
@@ -1829,8 +1986,12 @@ function renderAll(d, cov, doc){
   nb.order = nb.cards.map(function(_, k){ return k; });
   nb.quizItems = nb.quiz;
   nb.quiz = { items: nb.quizItems, i: 0, chosen: null, hint: false, right: 0, wrong: [], done: false };
-  nb.slideSel = {}; nb.audioFormat = 'deep'; nb.audioIndex = -1; nb.speaking = false; nb.presentI = 0;
+  nb.slideSel = {}; nb.audioFormat = 'deep'; nb.audioLang = docLangOf(doc); nb.audioIndex = -1; nb.speaking = false; nb.presentI = 0;
   nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
+  var cardUnits = {};
+  nb.cards.forEach(function(c){ if (c.src) cardUnits[c.src] = 1; });
+  var textUnits = doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length > 24; });
+  nb.cardCover = { units: Object.keys(cardUnits).length, total: textUnits.length };
 
   out.innerHTML =
     stageBlock('الملخص المنظم', 'sum', renderSummary(d, cov, kind), acts('sheet-sum', 'ملخص')) +
@@ -1849,11 +2010,12 @@ function renderAll(d, cov, doc){
     stageBlock('اختبار', 'quiz', '<div class="nbx" id="nb-quiz"></div>', '') +
     stageBlock('عرض تقديمي', 'slides', '<div class="nbx" id="nb-slides"></div>', '') +
     stageBlock('ملخص صوتي', 'audio', '<div class="nbx" id="nb-audio"></div>', '') +
+    stageBlock('ملخص فيديو', 'video', '<div class="nbx" id="nb-video"></div>', '') +
     stageBlock('جدول بيانات', 'table', nbRenderTable(doc, d, nb.corpus), '<button class="ghost sm" data-nb="table-csv">تنزيل CSV</button>') +
     stageBlock('التوثيق والمصادر', 'cites', nbRenderCitations(doc, nb.claims), acts('sheet-cites', 'توثيق')) +
     stageBlock('اسأل الملف', 'qa', '<div class="nbx" id="nb-qa"></div>', '');
 
-  nbCardRender(); nbQuizRender(); nbSlidesRender(); nbAudioRender(); nbQaRender();
+  nbCardRender(); nbQuizRender(); nbSlidesRender(); nbAudioRender(); nbVideoRender(); nbQaRender();
 
   var ids = ['sheet-sum','sheet-mind','sheet-info','sheet-one','sheet-nums','sheet-outline','sheet-time','sheet-quotes',
              'sheet-rep-briefing','sheet-rep-study','sheet-rep-faq','sheet-rep-blog','sheet-table','sheet-cites'];
@@ -2060,6 +2222,9 @@ function nbRuleClaims(doc, d, corpus){
 function nbLooksLikeHeader(title){
   var t = cleanText(title);
   if (!t || t.length < 4) return true;
+  /* a line that reads as a heading («الفصل الأول: تجهيز الأرض») is a title, not a
+     point of the document: it belongs at the top of a section, not in a bullet */
+  if (looksLikeHeading(t)) return true;
   if (/[|\uFF5C]/.test(t)) return true;
   var k = normKey(t);
   if (['البند','القيمه','القيمة','النوع','الوصف','الملاحظات','الملاحظه','الملاحظة','الجدول','العنوان','الرقم'].indexOf(k) > -1) return true;
@@ -2068,7 +2233,9 @@ function nbLooksLikeHeader(title){
 
 function nbSectionClaims(doc, d, corpus){
   var out = [], seen = {};
-  (d.sections || []).filter(function(s){ return !nbLooksLikeHeader(s.title); }).forEach(function(s){
+  /* the section title is the section's name — «الفصل الأول: تجهيز الأرض» is a
+     heading, not a reason to drop the section and everything under it */
+  (d.sections || []).forEach(function(s){
     var pts = [];
     (s.points || []).forEach(function(p){
       if (nbLooksLikeHeader(p)) return;
@@ -2489,42 +2656,90 @@ function nbQuizItems(doc, d, corpus, want){
 }
 
 /* ---------- flashcards ---------- */
+var CARD_THEME = { def:'#7fb069', num:'#c9a227', date:'#d98e5f', rule:'#c98fb0', point:'#6fa8c9', sec:'#9d8ec9' };
+
 function nbBuildCards(doc, d, corpus, cap){
-  cap = cap || 30;
-  var cards = [], seen = {};
+  cap = cap || 60;
+  var cards = [], seen = {}, df = {};
+  (corpus || []).forEach(function(x){
+    var ws = {}, nk = nbQaTokens(x.text);
+    nk.forEach(function(w){ if (!ws[w]){ ws[w] = 1; df[w] = (df[w] || 0) + 1; } });
+  });
+  function pickTerm(t){
+    var words = t.replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/).filter(function(w){
+      if (w.length < 4) return false;
+      return NB_CARD_STOP.indexOf(w) < 0 && NB_CARD_STOP.indexOf(w.replace(/^ال/, '')) < 0;
+    });
+    if (!words.length) return '';
+    words.sort(function(a, b){
+      var da = df[nbQaStem(a)] || 0, db = df[nbQaStem(b)] || 0;
+      if (da !== db) return da - db;
+      return b.length - a.length;
+    });
+    return words[0];
+  }
   function push(card){
     var k = normKey(card.front);
     if (!k || seen[k]) return;
     seen[k] = 1;
     cards.push(card);
   }
+  /* Every page that carries a statement gets cards: a deck that stops after the
+     pages with numbers is a deck about the numbers, not about the file. */
+  doc.units.forEach(function(u){
+    var sents = nbSubstantive(u.text, 6);
+    sents.slice(0, 2).forEach(function(t){
+      push(nbCardFromSentence(t, u.n, pickTerm));
+    });
+  });
   nbDefinitions(doc, corpus).forEach(function(x){
     push({ type:'def', front:'إيه المقصود بـ «' + nbClip(x.term, 60) + '»؟', back: nbClip(x.def, 300), src: x.src, quote: x.quote });
   });
   nbNumberClaims(doc, d, corpus).forEach(function(n){
-    if (!n.ok || cards.length > cap) return;
+    if (!n.ok) return;
     var blanked = n.quote.replace(n.value, '…');
     if (blanked === n.quote || blanked.length < 24) return;
     push({ type:'num', front: nbClip(blanked, 240) + '\n\n(الفراغ ده كام؟)', back: n.value + (n.unit ? ' ' + n.unit : ''), src: n.src, quote: n.quote });
   });
   nbDateClaims(doc, d).forEach(function(x){
-    if (!x.ok || cards.length > cap) return;
+    if (!x.ok) return;
     var blanked = x.quote.replace(x.when, '…');
     if (blanked === x.quote || blanked.length < 24) return;
     push({ type:'date', front: nbClip(blanked, 240) + '\n\n(التاريخ ده إيه؟)', back: x.when, src: x.src, quote: x.quote });
   });
   nbSectionClaims(doc, d, corpus).forEach(function(s){
-    if (cards.length > cap) return;
     var p = s.points[0];
+    if (!p) return;
     push({ type:'sec', front:'إيه أهم نقطة في «' + nbClip(s.title, 60) + '»؟', back: nbClip(p.text, 300), src: p.src, quote: p.quote });
   });
   nbRuleClaims(doc, d, corpus).forEach(function(r){
-    if (cards.length > cap) return;
     push({ type:'rule', front:'إيه القاعدة اللي بيقولها الملف هنا؟\n\n«' + nbClip(r.quote, 150) + '»', back: nbClip(r.text, 300), src: r.src, quote: r.quote });
   });
   return cards.slice(0, cap);
 }
 
+/* One sentence -> one card. A sentence with a figure becomes a fill-the-gap
+   card; anything else asks about its most specific term, and the back is the
+   sentence itself so the card never says more than the file does. */
+var NB_CARD_STOP = ['التي','الذي','هذا','هذه','ذلك','كان','كانت','يكون','مع','أو','ثم','كل','بعد','قبل','حتى','بين','عند','كما','لكن',
+  'على','إلى','عن','من','في','أن','إن','هو','هي','ولا','وما','مما','فيه','فيها','بها','له','لها','the','and','for','with','that','this',
+  'from','have','has','are','was','were','will','shall','must','not','all','any','each','into','than','then','they','their','there','which','when','where'];
+
+function nbCardFromSentence(text, src, pickTerm){
+  var t = cleanText(text);
+  var num = t.match(/([0-9\u0660-\u0669][0-9\u0660-\u0669.,]*)/);
+  if (num && num.index > 8){
+    var blanked = t.slice(0, num.index) + '…' + t.slice(num.index + num[0].length);
+    return { type:'num', front: nbClip(blanked, 240) + '\n\n(الرقم الناقص كام؟)', back: num[0], src: src, quote: t };
+  }
+  var term = pickTerm ? pickTerm(t) : '';
+  return {
+    type: 'point',
+    front: term ? ('إيه اللي الملف بيقوله عن «' + nbClip(term, 50) + '»؟') : 'إيه أهم نقطة في الصفحة دي؟',
+    back: nbClip(t, 320),
+    src: src, quote: t
+  };
+}
 function nbCardRender(){
   var st = state.nb, cards = st.cards;
   var box = $('nb-cards');
@@ -2535,21 +2750,26 @@ function nbCardRender(){
   }
   var order = st.order, idx = st.order[st.i], c = cards[idx];
   var got = Object.keys(st.got).length, missed = Object.keys(st.missed).length;
+  var acc = CARD_THEME[c.type] || '#c9a227';
+  var done = got + missed;
   var face = st.flipped
-    ? '<div class="flash-side back"><div class="flash-tag">الظهر</div><div class="flash-text">' + esc(c.back) + '</div>' +
+    ? '<div class="flash-side back"><div class="flash-tag">الظهر · ' + esc(nbCardType(c.type)) + '</div><div class="flash-text">' + esc(c.back) + '</div>' +
       '<div class="flash-src">' + esc(shortUnit(state.kind, c.src)) + ' · «' + esc(nbClip(c.quote, 110)) + '»</div></div>'
-    : '<div class="flash-side front"><div class="flash-tag">' + esc(nbCardType(c.type)) + '</div><div class="flash-text">' + esc(c.front) + '</div></div>';
+    : '<div class="flash-side front"><div class="flash-tag">' + esc(nbCardType(c.type)) + '</div><div class="flash-text">' + esc(c.front) + '</div>' +
+      '<div class="flash-hint">اضغط البطاقة للقلب</div></div>';
   box.innerHTML =
     '<div class="nbx-head"><div><div class="nbx-title">بطاقات مراجعة</div>' +
       '<div class="nbx-sub">' + ar(st.i + 1) + ' من ' + ar(order.length) +
-        ((got || missed) ? ' · اتعلمت ' + ar(got) + ' · فاتك ' + ar(missed) : ' · لسه ما بدأتش') + '</div></div>' +
+        ((got || missed) ? ' · اتعلمت ' + ar(got) + ' · فاتك ' + ar(missed) : ' · لسه ما بدأتش') +
+        (st.cardCover ? ' · بتغطي ' + ar(st.cardCover.units) + ' من ' + ar(st.cardCover.total) + ' وحدة' : '') + '</div></div>' +
       '<div class="nbx-tools">' +
         '<button class="ghost sm" data-nb="flash-shuffle">خلط</button>' +
         '<button class="ghost sm" data-nb="flash-missed">اللي فاتني بس</button>' +
         '<button class="ghost sm" data-nb="flash-restart">من الأول</button>' +
         '<button class="ghost sm" data-nb="flash-csv">CSV</button>' +
       '</div></div>' +
-    '<div class="flash" data-nb="flash-flip" title="اضغط للقلب">' + face + '</div>' +
+    '<div class="flash" data-nb="flash-flip" title="اضغط للقلب" style="--acc:' + acc + '">' + face + '</div>' +
+    '<div class="flash-bar"><i style="width:' + Math.round(order.length ? (done / order.length) * 100 : 0) + '%"></i></div>' +
     '<div class="nbx-foot">' +
       '<button class="primary sm" data-nb="flash-got">عرفتها ✓</button>' +
       '<button class="ghost sm" data-nb="flash-miss">فاتتني ✗</button>' +
@@ -2558,7 +2778,7 @@ function nbCardRender(){
     '</div>';
 }
 function nbCardType(t){
-  return t === 'def' ? 'تعريف' : t === 'num' ? 'رقم' : t === 'date' ? 'تاريخ' : t === 'rule' ? 'قاعدة' : 'نقطة أساسية';
+  return t === 'def' ? 'تعريف' : t === 'num' ? 'رقم' : t === 'date' ? 'تاريخ' : t === 'rule' ? 'قاعدة' : 'نقطة من الملف';
 }
 
 function nbQuizRender(){
@@ -2723,6 +2943,64 @@ function nbDownload(name, text, mime){
 /* ---------- Audio Overview: script + browser playback ---------- */
 var NB_HOSTS = ['سلمى', 'يوسف'];
 
+function docLangOf(doc){
+  var ar = 0, en = 0;
+  String((doc && doc.text) || '').slice(0, 40000).replace(/[^\u0621-\u064AA-Za-z]/g, '').split('').forEach(function(c){
+    if (/[\u0621-\u064A]/.test(c)) ar++; else en++;
+  });
+  return ar >= en ? 'ar' : 'en';
+}
+
+/* The narration is written in the language you pick; the quotes it reads out stay
+   in the file's own language, and the reader switches voice per line. */
+function nbAudioScriptEn(doc, d, corpus, format){
+  var secs = nbSectionClaims(doc, d, corpus);
+  var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
+  var rules = nbRuleClaims(doc, d, corpus);
+  var lines = [];
+  function say(who, text, src){ if (text) lines.push({ who: who, text: cleanText(text), src: src || null }); }
+  var title = d.title || 'the document';
+  var scope = doc.units.length + ' units, ' + doc.chars + ' characters';
+  if (format === 'brief'){
+    say(0, 'A quick summary of "' + nbClip(title, 60) + '".');
+    if (secs[0]) say(0, nbClip(secs[0].points[0].text, 220) + ' (' + shortUnit(doc.kind, secs[0].points[0].src) + ')');
+    secs.slice(1, 3).forEach(function(s){ say(0, nbClip(s.points[0].text, 200) + ' (' + shortUnit(doc.kind, s.points[0].src) + ')'); });
+    if (nums[0]) say(0, 'The headline figure: ' + nums[0].value + (nums[0].unit ? ' ' + nums[0].unit : '') + '.');
+    say(0, 'The whole file is ' + scope + ', and the full outline lists every part with its page.');
+  } else if (format === 'critique'){
+    say(0, 'Let us judge "' + nbClip(title, 60) + '" honestly.');
+    say(1, 'The strong side: the file is split into ' + secs.length + ' sections, and each one says something concrete.');
+    if (secs[0]) say(0, 'For example "' + nbClip(secs[0].title, 50) + '": ' + nbClip(secs[0].points[0].text, 190));
+    say(1, 'The weak side: ' + doc.units.length + ' units is thin for the whole subject, and some parts rest on a single line.');
+    if (rules.length) say(0, 'There are ' + rules.length + ' explicit rules or warnings, and that is the strongest part.');
+    say(1, 'Use it as an entry point, and check the last section before you rely on it.');
+  } else if (format === 'debate'){
+    say(0, 'The question today: is "' + nbClip(title, 50) + '" enough on its own?');
+    say(1, 'I say yes, it covers ' + scope + '.');
+    if (secs[0]) say(0, 'But "' + nbClip(secs[0].title, 40) + '" gets only ' + secs[0].points.length + ' lines.');
+    say(1, 'Still, it has figures and explicit rules, and that is what matters.');
+    if (nums[0]) say(0, 'Like ' + nums[0].value + (nums[0].unit ? ' ' + nums[0].unit : '') + ', mentioned once.');
+    say(1, 'Once is fine when the source is clear, and here it is.');
+  } else {
+    say(0, 'Welcome. Today we are reading "' + nbClip(title, 60) + '", a file of ' + scope + '.');
+    say(1, 'Reading it cover to cover takes time, so let us take the important parts.');
+    secs.slice(0, 5).forEach(function(s, i){
+      var p = s.points[0], p2 = s.points[1];
+      say(0, (i === 0 ? 'We start with ' : 'Then ') + '"' + nbClip(s.title, 60) + '": ' + nbClip(p.text, 230));
+      if (p2) say(1, 'It adds: ' + nbClip(p2.text, 190));
+      else say(1, 'That is the core idea of that part.');
+    });
+    if (nums.length){
+      say(1, 'Some figures are worth stopping at:');
+      nums.slice(0, 3).forEach(function(n){ say(0, n.value + (n.unit ? ' ' + n.unit : '') + ' — ' + nbClip(n.label, 90)); });
+    }
+    if (rules.length) say(1, 'And the main rule in the file: ' + nbClip(rules[0].text, 180));
+    say(0, 'That was "' + nbClip(title, 50) + '". The full outline has every part in its place.');
+  }
+  var words = lines.reduce(function(a, l){ return a + l.text.split(/\s+/).length; }, 0);
+  return { format: format, lines: lines, words: words, seconds: Math.round(words / 2.6) };
+}
+
 function nbAudioScript(doc, d, corpus, format){
   var secs = nbSectionClaims(doc, d, corpus);
   var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
@@ -2781,8 +3059,12 @@ function nbFmtDur(s){
 function nbAudioRender(){
   var st = state.nb, box = $('nb-audio');
   if (!box) return;
-  var a = st.audio[st.audioFormat];
+  var lang = st.audioLang || 'ar';
+  var a = (st.audio[lang] || st.audio.ar)[st.audioFormat];
   var opts = [['deep','حوار معمّق'],['brief','ملخص قصير'],['critique','نقد'],['debate','مناظرة']];
+  var langTabs = [['ar','عربي'],['en','English']].map(function(o){
+    return '<button class="' + (lang === o[0] ? 'primary' : 'ghost') + ' sm" data-nb="audio-lang" data-l="' + o[0] + '">' + o[1] + '</button>';
+  }).join('');
   var tabs = opts.map(function(o){
     return '<button class="' + (st.audioFormat === o[0] ? 'primary' : 'ghost') + ' sm" data-nb="audio-format" data-f="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
@@ -2793,15 +3075,175 @@ function nbAudioRender(){
       (l.src ? '<span class="src">' + esc(shortUnit(state.kind, l.src)) + '</span>' : '') + '</div>';
   }).join('');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">ملخص صوتي</div>' +
-      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · تشغيل بصوت المتصفح</div></div>' +
-      '<div class="nbx-tools">' + tabs +
+      '<div class="nbx-sub">' + (lang === 'ar' ? 'سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) : a.lines.length + ' lines · about ' + nbFmtDur(a.seconds)) + ' · تشغيل بصوت المتصفح</div></div>' +
+      '<div class="nbx-tools">' + langTabs + tabs +
       '<button class="ghost sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">تنزيل السكربت</button></div></div>' +
     '<p class="nbx-note">ده سكربت مقروء من نص الملف، والتشغيل بصوت المتصفح. مش صوت استوديو مولَّد زي اللي في NotebookLM.</p>' +
     '<div class="audio-lines">' + lines + '</div>';
 }
 
+/* ---------- video summary: slides drawn to a canvas, recorded in the page ---------- */
+var NB_VIDEO_SEC = 4.5;
+
+function nbVideoRender(){
+  var st = state.nb, box = $('nb-video');
+  if (!box) return;
+  var scenes = st.videoScenes || [];
+  var secs = scenes.length * NB_VIDEO_SEC;
+  box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">ملخص فيديو</div>' +
+      '<div class="nbx-sub">' + ar(scenes.length) + ' مشهد · حوالي ' + nbFmtDur(secs) + ' · 16:9 · بيتسجل جوه المتصفح، مفيش رفع</div></div>' +
+      '<div class="nbx-tools">' +
+        '<button class="' + (st.videoRecording ? 'ghost' : 'primary') + ' sm" data-nb="' + (st.videoRecording ? 'video-stop' : 'video-start') + '">' +
+          (st.videoRecording ? 'إيقاف التسجيل' : (st.videoUrl ? 'سجّل تاني' : 'سجّل الفيديو')) + '</button>' +
+        (st.videoUrl ? '<a class="btnlink" download="malaff-video.webm" href="' + st.videoUrl + '">تنزيل الفيديو</a>' : '') +
+      '</div></div>' +
+    '<canvas id="nb-video-canvas" class="video-canvas" width="1280" height="720"></canvas>' +
+    '<div class="video-bar"><i id="nb-video-prog" style="width:' + (st.videoProgress || 0) + '%"></i></div>' +
+    '<p class="nbx-note">الفيديو بيسجل المشاهد بالكلام مكتوب جواه، من غير تعليق صوتي — السكربت الصوتي موجود في القسم اللي فوق، وتقدر تشغّله وأنت بتتفرج. التسجيل بياخد وقت الفيديو نفسه، سيب التاب مفتوح.</p>';
+  var cv = $('nb-video-canvas');
+  if (cv && scenes.length) nbVideoDraw(cv.getContext('2d'), scenes[0], 0, 0, scenes.length, st);
+}
+
+function nbWrap(ctx, text, maxW){
+  var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function(w){
+    var t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t;
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function nbVideoDraw(ctx, scene, local, index, total, st){
+  var W = 1280, H = 720, x = W - 84, maxW = W - 300;
+  var theme = SLIDE_THEMES[index % SLIDE_THEMES.length];
+  var g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#0d120e'); g.addColorStop(0.55, '#111a13'); g.addColorStop(1, '#0a0e0b');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  var rg = ctx.createRadialGradient(W * 0.82, H * 0.12, 40, W * 0.82, H * 0.12, 700);
+  rg.addColorStop(0, tint(theme, 0.32)); rg.addColorStop(1, tint(theme, 0));
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = theme; ctx.fillRect(W - 12, 0, 12, H);
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+
+  var kicker = (scene.kicker && normKey(scene.kicker) !== normKey(scene.title)) ? nbClip(scene.kicker, 60) : '';
+  var titleSize = scene.kind === 'title' ? 62 : 46;
+  var titleLH = scene.kind === 'title' ? 78 : 62;
+  ctx.font = '700 ' + titleSize + 'px "Noto Kufi Arabic", sans-serif';
+  var titleLines = nbWrap(ctx, scene.title, maxW).slice(0, 3);
+  ctx.font = '400 27px "Noto Sans Arabic", sans-serif';
+  var bullets = (scene.bullets || []).slice(0, 4).map(function(b){
+    return { text: b, lines: nbWrap(ctx, b, maxW).slice(0, 3) };
+  });
+  var h = (kicker ? 40 : 0) + titleLines.length * titleLH + (scene.sub ? 46 : 0) + (bullets.length ? 22 : 0);
+  bullets.forEach(function(b){ h += b.lines.length * 38 + 18; });
+  var y = Math.max(150, Math.round((H - h) / 2) + 40);
+  var appear = Math.min(1, local / 0.18);
+  ctx.globalAlpha = appear;
+
+  if (kicker){
+    ctx.fillStyle = theme;
+    ctx.font = '700 22px "Noto Kufi Arabic", sans-serif';
+    ctx.fillText(kicker, x, y);
+    y += 40;
+  }
+  ctx.fillStyle = '#f6f1e3';
+  ctx.font = '700 ' + titleSize + 'px "Noto Kufi Arabic", sans-serif';
+  titleLines.forEach(function(l){ ctx.fillText(l, x, y); y += titleLH; });
+  if (scene.sub){
+    ctx.fillStyle = 'rgba(246,241,227,.62)';
+    ctx.font = '400 24px "Noto Sans Arabic", sans-serif';
+    ctx.fillText(nbClip(scene.sub, 90), x, y + 4);
+    y += 46;
+  }
+  if (bullets.length) y += 22;
+  bullets.forEach(function(b, i){
+    var a = Math.min(1, Math.max(0, (local - 0.14 - i * 0.09) / 0.12));
+    if (a <= 0) return;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = theme;
+    ctx.fillRect(x + 6, y - 16, 10, 10);
+    ctx.fillStyle = '#e9e4d6';
+    ctx.font = '400 27px "Noto Sans Arabic", sans-serif';
+    b.lines.forEach(function(l, k){ ctx.fillText(l, x - 26, y + k * 38); });
+    y += b.lines.length * 38 + 18;
+    ctx.globalAlpha = appear;
+  });
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(246,241,227,.45)';
+  ctx.font = '400 18px "Noto Sans Arabic", sans-serif';
+  ctx.fillText(nbClip(state.name || '', 46), x, H - 40);
+  ctx.textAlign = 'left';
+  ctx.fillText(ar(index + 1) + ' / ' + ar(total), 84, H - 40);
+  ctx.textAlign = 'right';
+}
+
+function nbVideoStart(){
+  var st = state.nb;
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){
+    showErr('المتصفح ده مش بيدعم تسجيل الفيديو من الصفحة. جرّب Chrome أو Edge.');
+    return;
+  }
+  var canvas = $('nb-video-canvas');
+  if (!canvas || !(st.videoScenes || []).length || st.videoRecording) return;
+  var ctx = canvas.getContext('2d');
+  var scenes = st.videoScenes;
+  var mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function(m){
+    return !window.MediaRecorder.isTypeSupported || window.MediaRecorder.isTypeSupported(m);
+  })[0] || '';
+  var stream = canvas.captureStream(30);
+  var rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3500000 } : undefined); }
+  catch (e){ showErr('مقدرتش أبدأ التسجيل: ' + msgOf(e)); return; }
+  var chunks = [];
+  rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = function(){
+    var blob = new Blob(chunks, { type: 'video/webm' });
+    if (st.videoUrl) { try { URL.revokeObjectURL(st.videoUrl); } catch(e){} }
+    st.videoUrl = URL.createObjectURL(blob);
+    st.videoRecording = false;
+    st.videoProgress = 100;
+    nbVideoRender();
+    if (!blob.size) showErr('التسجيل طلع فاضي — جرّب تاني.');
+  };
+  st.videoRecording = true; st.videoProgress = 0;
+  var btn = document.querySelector('#nb-video [data-nb="video-start"]');
+  if (btn){ btn.setAttribute('data-nb', 'video-stop'); btn.textContent = 'إيقاف التسجيل'; btn.className = 'ghost sm'; }
+  rec.start(250);
+  var total = scenes.length * NB_VIDEO_SEC, t0 = performance.now();
+  function frame(){
+    if (!st.videoRecording) { try { rec.stop(); } catch(e){} return; }
+    var t = (performance.now() - t0) / 1000;
+    if (t >= total){ try { rec.stop(); } catch(e){} return; }
+    var idx = Math.min(scenes.length - 1, Math.floor(t / NB_VIDEO_SEC));
+    nbVideoDraw(ctx, scenes[idx], (t - idx * NB_VIDEO_SEC) / NB_VIDEO_SEC, idx, scenes.length, st);
+    var pct = Math.round((t / total) * 100);
+    st.videoProgress = pct;
+    var bar = $('nb-video-prog');
+    if (bar) bar.style.width = pct + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function nbVideoStop(){
+  var st = state.nb;
+  st.videoRecording = false;
+}
+
 /* ---------- slide deck ---------- */
+var SLIDE_THEMES = ['#c9a227', '#7fb069', '#d98e5f', '#6fa8c9', '#c98fb0', '#9d8ec9', '#e0b34a', '#5fbfa8'];
+
+function tint(hex, a){
+  var n = parseInt(String(hex).replace('#', ''), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
 function nbBuildSlides(doc, d, corpus){
   var secs = nbSectionClaims(doc, d, corpus).filter(function(s){
     return normKey(s.title) !== normKey(d.title || '');
@@ -2810,28 +3252,38 @@ function nbBuildSlides(doc, d, corpus){
   var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
   var slides = [];
   slides.push({ kind:'title', title: d.title || 'الملف', sub: ar(doc.units.length) + ' وحدة · ' + ar(doc.chars) + ' حرف' });
-  if (secs.length) slides.push({ kind:'list', title:'الخطة', bullets: secs.slice(0, 6).map(function(s){ return { text: nbClip(s.title, 70), src: s.points[0].src }; }) });
-  secs.slice(0, 7).forEach(function(s){
+  if (secs.length) slides.push({ kind:'list', title:'الخطة', bullets: secs.slice(0, 7).map(function(s){ return { text: nbClip(s.title, 70), src: s.points[0].src }; }) });
+  secs.slice(0, 10).forEach(function(s){
     var key = normKey(s.title + '|' + s.points.map(function(p){ return nbClip(p.text, 40); }).join('|'));
     if (seenSlides[key]) return;
     seenSlides[key] = 1;
-    slides.push({ kind:'section', title: s.title, bullets: s.points.slice(0, 3).map(function(p){ return { text: nbClip(p.text, 110), src: p.src }; }) });
+    slides.push({ kind:'section', kicker: nbClip(s.title, 40), title: s.title,
+      bullets: s.points.slice(0, 4).map(function(p){ return { text: nbClip(p.text, 130), src: p.src }; }) });
   });
-  if (nums.length) slides.push({ kind:'stats', title:'أرقام أساسية', bullets: nums.slice(0, 4).map(function(n){ return { text: n.value + (n.unit ? ' ' + n.unit : '') + ' — ' + nbClip(n.label, 80), src: n.src }; }) });
-  slides.push({ kind:'close', title:'الخلاصة', bullets: secs.slice(0, 3).map(function(s){ return { text: nbClip(s.points[0].text, 150), src: s.points[0].src }; }) });
+  if (nums.length) slides.push({ kind:'stats', kicker:'أرقام من الملف', title:'أرقام أساسية', bullets: nums.slice(0, 5).map(function(n){ return { text: n.value + (n.unit ? ' ' + n.unit : '') + ' — ' + nbClip(n.label, 80), src: n.src }; }) });
+  if (secs.length) slides.push({ kind:'close', title:'الخلاصة', bullets: secs.slice(0, 3).map(function(s){ return { text: nbClip(s.points[0].text, 150), src: s.points[0].src }; }) });
   slides.forEach(function(s, i){ s.id = i; });
   return slides;
 }
 
 function nbSlideHtml(s, cls){
+  var theme = SLIDE_THEMES[(s.id || 0) % SLIDE_THEMES.length];
   var bullets = (s.bullets || []).map(function(b){
     return '<li>' + esc(b.text) + (b.src ? '<span class="src">' + esc(shortUnit(state.kind, b.src)) + '</span>' : '') + '</li>';
   }).join('');
-  return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '">' +
-    '<div class="slide-in"><h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
-    (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
-    (bullets ? '<ul>' + bullets + '</ul>' : '') +
-    '<div class="slide-foot">' + esc(nbClip(state.name, 40)) + '</div></div></div>';
+  var style = '--acc:' + theme + ';background:linear-gradient(140deg,#0f1410 0%,' + tint(theme, 0.16) + ' 48%,#0b0f0c 100%)';
+  if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + tint(theme, 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
+  if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + tint(theme, 0.26) + ' 0%,#101610 70%)';
+  return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '" style="' + style + '">' +
+    '<div class="slide-in">' +
+      (s.kicker ? '<div class="slide-kicker">' + esc(nbClip(s.kicker, 60)) + '</div>' : '') +
+      '<h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
+      (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
+      (bullets ? '<ul>' + bullets + '</ul>' : '') +
+    '</div>' +
+    '<div class="slide-foot">' + esc(nbClip(state.name, 40)) + '</div>' +
+    '<div class="slide-no">' + ar((s.id || 0) + 1) + ' / ' + ar((state.nb && state.nb.slides ? state.nb.slides.length : 0)) + '</div>' +
+  '</div>';
 }
 
 function nbSlidesRender(){
@@ -2927,9 +3379,13 @@ function nbAction(act, el, ev){
     st.audioFormat = el.getAttribute('data-f');
     st.audioIndex = -1; nbStopSpeak(); nbAudioRender(); return;
   }
+  if (act === 'audio-lang'){
+    st.audioLang = el.getAttribute('data-l') || 'ar';
+    st.audioIndex = -1; nbStopSpeak(); nbAudioRender(); return;
+  }
   if (act === 'audio-play'){ nbSpeak(); return; }
   if (act === 'audio-md'){
-    var a = st.audio[st.audioFormat];
+    var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
     var txt = ['# ملخص صوتي — ' + (state.data && state.data.title || ''), '',
       'المدة المتوقعة: ' + nbFmtDur(a.seconds) + ' · ' + a.lines.length + ' سطر', ''].concat(
       a.lines.map(function(l){ return NB_HOSTS[l.who] + ': ' + l.text + (l.src ? ' [' + shortUnit(state.kind, l.src) + ']' : ''); }));
@@ -2947,6 +3403,8 @@ function nbAction(act, el, ev){
     return;
   }
   if (act === 'qa-suggest'){ nbAsk(el.getAttribute('data-q') || ''); return; }
+  if (act === 'video-start'){ nbVideoStart(); return; }
+  if (act === 'video-stop'){ nbVideoStop(); return; }
   if (act === 'slide-present'){ nbPresent(0); return; }
   if (act === 'slide-pdf'){ nbSlidesPdf(); return; }
   if (act === 'present-next'){ nbPresent(st.presentI + 1); return; }
@@ -3023,11 +3481,23 @@ function nbSpeak(){
   if (!('speechSynthesis' in window)){ showErr('المتصفح ده مش بيدعم القراءة الصوتية.'); return; }
   var st = state.nb;
   if (st.speaking){ nbStopSpeak(); return; }
-  var a = st.audio[st.audioFormat];
+  var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
   if (!a.lines.length) return;
-  var voices = window.speechSynthesis.getVoices().filter(function(v){ return /^ar/i.test(v.lang); });
-  if (!voices.length){
+  var all = window.speechSynthesis.getVoices();
+  var arV = all.filter(function(v){ return /^ar/i.test(v.lang); });
+  var enV = all.filter(function(v){ return /^en/i.test(v.lang); });
+  if (!arV.length){
     showNotice('مفيش صوت عربي مثبّت في المتصفح، فهنقرأ بالصوت الافتراضي. السكربت نفسه تقدر تنزّله وتسمعه بره.');
+  }
+  function voiceFor(text){
+    var t = String(text || ''), ar = 0, la = 0;
+    for (var i = 0; i < t.length; i++){
+      var c = t.charCodeAt(i);
+      if (c >= 0x621 && c <= 0x64A) ar++;
+      else if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) la++;
+    }
+    if (ar >= la) return arV[0] || enV[0] || null;
+    return enV[0] || arV[0] || null;
   }
   st.speaking = true; st.audioIndex = 0;
   var myToken = ++nbSpeakState.token;
@@ -3040,8 +3510,9 @@ function nbSpeak(){
     st.audioIndex = i; nbAudioRender();
     var l = a.lines[i];
     var u = new SpeechSynthesisUtterance(l.text);
-    u.lang = voices.length ? voices[0].lang : 'ar-EG';
-    if (voices.length) u.voice = voices[l.who % voices.length];
+    var v = voiceFor(l.text);
+    u.lang = v ? v.lang : (st.audioLang === 'en' ? 'en-US' : 'ar-EG');
+    if (v) u.voice = v;
     u.rate = 1;
     u.onend = function(){ speakLine(i + 1); };
     u.onerror = function(){ speakLine(i + 1); };
@@ -3056,16 +3527,28 @@ var NB_QA_STOP = ['من','في','إلى','على','عن','أن','إن','ما','�
   'التي','الذي','هذا','هذه','ذلك','كان','كانت','يكون','مع','أو','ثم','كل','بعد','قبل','حتى','بين','عند','كما','لكن',
   'أي','إيه','ايه','كام','كم','عدد','فيه','فيها','وش','إزاي','ازاي','امتى','فين','مين','ليه','يعني','بالنسبة','دي',
   'ده','دا','عايز','عاوز','قولي','قلي','هو','هي','هل','بتاع','بتاعة','الملف','المستند','الوثيقة','عن','إمتى','فين',
-  'امتي','إمتي','امته','ايه','إيه','مهمة','مهم','موجود','موجودة','بيقول','بتقول','المهم'];
+  'امتي','إمتي','امته','ايه','إيه','مهمة','مهم','موجود','موجودة','بيقول','بتقول','المهم',
+  'the','and','for','with','that','this','from','have','has','are','was','were','will','shall','must','not','all','any','each',
+  'into','than','then','they','their','there','which','when','where','what','does','did','say','says','said','about','how','why',
+  'who','whom','whose','can','could','should','would','you','your','our','its','his','her','them','also','more','most','some',
+  'such','only','own','same','too','very','just','but','per','via','one','two','get','got','make','made','need','needs'];
+
+function nbQaStem(w){
+  var x = String(w || '').toLowerCase();
+  x = x.replace(/^[\u0627\u0644]{2}/, '').replace(/^(و|ف|ب|ك|ل)ال/, '').replace(/^ال/, '');
+  x = x.replace(/(ات|ون|ين|ان|ها|هم|هما|كم|نا|ي)$/, '');
+  if (x.length > 5) x = x.replace(/(ing|edly|ed|ies|es|s|ly|ment|tion|ness|al|y)$/, '');
+  if (x.length > 6) x = x.replace(/(ing|ed|es|s)$/, '');
+  return x;
+}
 
 function nbQaTokens(s){
   var out = [];
   nbNorm(s).replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/).forEach(function(t){
     if (t.length < 3) return;
     if (NB_QA_STOP.indexOf(t) > -1) return;
-    var w = t.replace(/^ال/, '');
+    var w = nbQaStem(t);
     if (NB_QA_STOP.indexOf(w) > -1) return;
-    if (w.length > 4) w = w.replace(/(ات|ون|ين|ها|هم|ه)$/, '');
     if (w.length < 3) return;
     if (out.indexOf(w) < 0) out.push(w);
   });
@@ -3096,7 +3579,7 @@ function nbHasDate(t){ return /[0-9\u0660-\u0669]/.test(t) && NB_MONTHS.test(t);
 function nbHasFigure(t){ return /[0-9\u0660-\u0669]/.test(t); }
 
 function nbAskIntent(q){
-  if (/(اذكر|كل|جميع|الأرقام|القواعد|النقاط|الخطوات|قائمة|إيه اللي في)/.test(q)) return 'list';
+  if (/(اذكر|كل|جميع|الأرقام|ارقام|القواعد|قواعد|التحذيرات|تحذير|المحاذير|النقاط|الخطوات|قائمة|إيه اللي في)/.test(q)) return 'list';
   if (/(إمتى|امتى|متى|تاريخ|موعد|أي يوم|اي يوم)/.test(q)) return 'date';
   if (/(كام|كم|عدد|مقدار|نسبة|بكام)/.test(q)) return 'count';
   return 'single';
@@ -3108,7 +3591,8 @@ function nbAnswer(index, question){
   var vocab = {};
   index.rows.forEach(function(r){ Object.keys(r.tf).forEach(function(t){ vocab[t] = 1; }); });
   var missing = terms.filter(function(t){
-    if (t.length < 4) return false;
+    if (t.length < 5) return false;
+    if (NB_QA_STOP.indexOf(t) > -1) return false;
     if (vocab[t]) return false;
     return !Object.keys(vocab).some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); });
   }).slice(0, 2);
@@ -3123,26 +3607,30 @@ function nbAnswer(index, question){
   }).filter(function(x){ return x.score > 0; });
   scored.sort(function(a, b){ return b.score - a.score; });
 
-  var best = scored[0];
+  var intent = nbAskIntent(question);
+  var pool = scored;
+
+  /* A question about rules or figures asks for a kind of statement, so the pool
+     is the document's rule-shaped (or figure-carrying) sentences — even when the
+     file never uses the question's own word for them. */
+  if (intent === 'list' && /(قواعد|تحذير|محاذير|ممنوع)/.test(question)){
+    var rl = index.rows.filter(function(r){
+      var t = nbStripMarker(r.s.text);
+      return /^(لا |لا\u00a0|ممنوع|تأكد|احرص|راجع|استخدم|يجب|لازم|تُراع|يراع|ممنوع)/.test(t);
+    }).slice(0, 6).map(function(r){ return { s: r.s, score: 1, hit: 1 }; });
+    if (rl.length){ pool = rl; missing = []; }
+  } else if (intent === 'list' && /(أرقام|ارقام|مبالغ)/.test(question)){
+    var fg = index.rows.filter(function(r){ return nbHasFigure(r.s.text); })
+      .slice(0, 6).map(function(r){ return { s: r.s, score: 1, hit: 1 }; });
+    if (fg.length){ pool = fg; missing = []; }
+  }
+
+  var best = pool[0];
   if (!best || best.hit < 1 || best.score < 0.16){
     return { kind:'none', terms: terms, missing: missing,
       closest: scored.slice(0, 3).map(function(x){ return { text: x.s.text, src: x.s.src, quote: x.s.text }; }) };
   }
 
-  var intent = nbAskIntent(question);
-  var pool = scored;
-  /* A question about rules or figures is asking for a kind of statement, so the
-     pool is the document's rule-shaped (or figure-carrying) sentences, not the
-     few sentences that happen to repeat the question's words. */
-  if (intent === 'list' && /(قواعد|تحذير|محاذير|ممنوع)/.test(question)){
-    var rl = index.rows.filter(function(r){ return /^(لا |ممنوع|تأكد|احرص|راجع|استخدم)/.test(nbStripMarker(r.s.text)); })
-      .slice(0, 6).map(function(r){ return { s: r.s, score: scored[0].score, hit: 1 }; });
-    if (rl.length) pool = rl;
-  } else if (intent === 'list' && /(أرقام|ارقام|مبالغ)/.test(question)){
-    var fg = index.rows.filter(function(r){ return nbHasFigure(r.s.text); })
-      .slice(0, 6).map(function(r){ return { s: r.s, score: scored[0].score, hit: 1 }; });
-    if (fg.length) pool = fg;
-  }
   if (intent === 'date'){
     var d = scored.filter(function(x){ return nbHasDate(x.s.text); });
     if (d.length) pool = d;
@@ -3171,6 +3659,9 @@ function nbAnswer(index, question){
     if (second && second.score >= top.score * 0.92 && normKey(second.s.text) !== normKey(top.s.text)){
       ambiguous = true;
       push(parts, second);
+    } else if (second && second.score >= top.score * 0.7 && second.s.src !== top.s.src){
+      /* the same answer restated on another page: show both, they support it */
+      push(parts, second);
     }
   }
   pool.slice(0, 8).forEach(function(x){
@@ -3185,61 +3676,154 @@ function nbAnswer(index, question){
 function nbQaRender(){
   var st = state.nb, box = $('nb-qa');
   if (!box) return;
-  var log = (st.qa || []).slice(-4).map(function(entry){
+  var prov = ($('prov') && $('prov').value) || 'local';
+  var hasKey = prov !== 'local' && !!keyFor(prov);
+  var log = (st.qa || []).slice(-6).map(function(entry){
     var head = '<div class="qa-q">' + esc(entry.q) + '</div>';
-    if (entry.res.kind === 'answer'){
-      var lines = entry.res.parts.map(function(c){
-        return '<li>' + esc(nbClip(c.text, 300)) + nbCite(c) + '</li>';
+    if (entry.pending){
+      return '<div class="qa-entry">' + head + '<div class="qa-a"><div class="qa-tag">بيدور في الملف…</div></div></div>';
+    }
+    var r = entry.res || { kind:'empty', terms: [] };
+    var warn = entry.warn ? '<div class="qa-caveat">' + esc(entry.warn) + '</div>' : '';
+    if (r.kind === 'answer' && r.ai){
+      var qs = (r.quotes || []).map(function(c){
+        return '<li>«' + esc(nbClip(c.text, 260)) + '»' + (c.src ? '<span class="src">' + esc(shortUnit(state.kind, c.src)) + '</span>' : '') + '</li>';
       }).join('');
-      var srcs = entry.res.parts.map(function(c){ return unitLabel(state.kind, c.src); })
+      return '<div class="qa-entry ok">' + head + '<div class="qa-a"><div class="qa-tag">إجابة من الملف</div>' + warn +
+        '<p class="qa-ai">' + esc(r.parts[0] ? r.parts[0].text : '') + '</p>' +
+        (qs ? '<div class="qa-quotes"><div class="qa-sub">اللي الإجابة مبنية عليه:</div><ul>' + qs + '</ul></div>' : '') +
+        '</div></div>';
+    }
+    if (r.kind === 'answer'){
+      var lines = r.parts.map(function(c){
+        return '<li>' + esc(nbClip(c.text, 320)) + nbCite(c) + '</li>';
+      }).join('');
+      var srcs = r.parts.map(function(c){ return unitLabel(state.kind, c.src); })
         .filter(function(v, i, a){ return a.indexOf(v) === i; }).join(' · ');
-      var caveat = (entry.res.missing && entry.res.missing.length)
-        ? '<div class="qa-caveat">الملف مش بيستخدم «' + esc(entry.res.missing.join('، ')) + '»؛ اللي تحت أقرب حاجة موجودة فعلًا.</div>' : '';
-      var amb = entry.res.ambiguous
+      var caveat = (r.missing && r.missing.length)
+        ? '<div class="qa-caveat">الملف مش بيستخدم «' + esc(r.missing.join('، ')) + '»؛ اللي تحت أقرب حاجة موجودة فعلًا.</div>' : '';
+      var amb = r.ambiguous
         ? '<div class="qa-caveat">فيه أكتر من احتمال في الملف، وكل واحد بمكانه.</div>' : '';
-      var rel = (entry.res.related && entry.res.related.length)
-        ? '<div class="qa-near">قريب من السؤال بس مش إجابة عليه:<ul>' + entry.res.related.map(function(c){
+      var rel = (r.related && r.related.length)
+        ? '<div class="qa-near">قريب من السؤال بس مش إجابة عليه:<ul>' + r.related.map(function(c){
             return '<li>' + esc(nbClip(c.text, 160)) + nbCite(c) + '</li>';
           }).join('') + '</ul></div>' : '';
-      return '<div class="qa-entry ok">' + head +
-        '<div class="qa-a"><div class="qa-tag">' + (entry.res.ambiguous ? 'أكتر من احتمال' : 'من الملف') + '</div>' +
+      return '<div class="qa-entry ok">' + head + warn +
+        '<div class="qa-a"><div class="qa-tag">' + (r.ambiguous ? 'أكتر من احتمال' : 'من الملف') + '</div>' +
         caveat + amb + '<ul>' + lines + '</ul>' +
         '<div class="qa-src">' + esc(srcs) + '</div>' + rel + '</div></div>';
     }
-    if (entry.res.kind === 'empty'){
+    if (r.kind === 'empty'){
       return '<div class="qa-entry none">' + head + '<div class="qa-a"><div class="qa-tag">اكتب سؤال الأول</div></div></div>';
     }
-    var near = entry.res.closest.map(function(c){
+    if (r.kind === 'none' && r.ai){
+      return '<div class="qa-entry none">' + head + '<div class="qa-a"><div class="qa-tag">مش موجود في الملف</div>' + warn +
+        '<p class="qa-ai">' + esc(r.parts && r.parts[0] ? r.parts[0].text : 'المستند مش بيجاوب على السؤال ده.') + '</p></div></div>';
+    }
+    var near = (r.closest || []).map(function(c){
       return '<li>' + esc(nbClip(c.text, 160)) + '<span class="src">' + esc(shortUnit(state.kind, c.src)) + '</span></li>';
     }).join('');
-    return '<div class="qa-entry none">' + head +
+    return '<div class="qa-entry none">' + head + warn +
       '<div class="qa-a"><div class="qa-tag">مش موجود في الملف</div>' +
-      '<p>الملف مش بيقول حاجة عن «' + esc(entry.res.terms.join('، ')) + '». مش هخترع إجابة من بره النص.</p>' +
+      '<p>الملف مش بيقول حاجة عن «' + esc((r.terms || []).join('، ')) + '». مش هخترع إجابة من بره النص.</p>' +
       (near ? '<div class="qa-near">أقرب حاجة في الملف (مش إجابة):<ul>' + near + '</ul></div>' : '') +
       '</div></div>';
   }).join('');
   var sugg = (st.qaSuggest || []).map(function(q){
     return '<button class="ghost sm" data-nb="qa-suggest" data-q="' + esc(q) + '">' + esc(nbClip(q, 60)) + '</button>';
   }).join('');
+  var mode = hasKey
+    ? 'إجابة من النموذج، ومعاها الاقتباس ومكانه في الملف.'
+    : 'بحث في جُمل الملف نفسه (من غير مفتاح). حط مفتاح Gemini في الأول عشان إجابات مركّبة.';
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">اسأل الملف</div>' +
-      '<div class="nbx-sub">الإجابة من جُمل الملف نفسه، ومعه مكانها. لو مش موجود هيقولك.</div></div></div>' +
-    '<div class="qa-row"><input id="nb-qa-input" class="qa-input" type="text" placeholder="اكتب سؤالك عن الملف…" autocomplete="off">' +
+      '<div class="nbx-sub">' + mode + '</div></div></div>' +
+    '<div class="qa-row"><input id="nb-qa-input" class="qa-input" type="text" placeholder="اسأل أي سؤال عن الملف…" autocomplete="off">' +
       '<button class="primary sm" data-nb="qa-ask">اسأل</button></div>' +
     (sugg ? '<div class="qa-sugg">' + sugg + '</div>' : '') +
     (log ? '<div class="qa-log">' + log + '</div>' : '');
+}
+/* Retrieval for the model: the best-matching sentences, whatever their score,
+   so a question the keyword pass is unsure about still gets real context. */
+function nbQaTop(st, question, n){
+  var terms = nbQaTokens(question);
+  var idf = st.qaIndex.idf;
+  var scored = st.qaIndex.rows.map(function(r){
+    var score = 0;
+    terms.forEach(function(t){
+      if (r.tf[t]) score += (idf[t] || 1) * (1 + Math.log(r.tf[t]));
+      else if (Object.keys(r.tf).some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); })) score += 0.4;
+    });
+    return { s: r.s, score: score / Math.sqrt(Math.max(1, r.len)) };
+  }).filter(function(x){ return x.score > 0; });
+  scored.sort(function(a, b){ return b.score - a.score; });
+  var out = scored.slice(0, n || 12).map(function(x){ return x.s; });
+  if (out.length < 4){
+    st.qaIndex.rows.slice(0, 6).forEach(function(r){
+      if (out.length < 6 && out.indexOf(r.s) < 0) out.push(r.s);
+    });
+  }
+  return out;
+}
+
+function nbAiAnswer(question, key, provider){
+  var st = state.nb;
+  var hits = nbQaTop(st, question, 12);
+  var ctx = hits.map(function(c){ return '[' + unitLabel(state.kind, c.src) + '] ' + c.text; }).join('\n');
+  var prompt = 'أنت مساعد بيجاوب عن مستند واحد بس. جاوب من المقاطع اللي تحت بس، وبنفس لغة السؤال. ' +
+    'لو الإجابة مش في المقاطع، قول بصراحة إن المستند مش بيقول كده، ومتألّفش. ' +
+    'أعد JSON فقط بالشكل ده: {"found":true,"answer":"إجابة واضحة ٢-٤ جمل","quotes":["جملة منقولة حرفيًا من المقاطع"]}\n\n' +
+    'عنوان المستند: ' + ((state.data && state.data.title) || '') + '\n' +
+    'المقاطع:\n' + ctx + '\n\nالسؤال: ' + question;
+  return callModel(prompt, provider, key).then(function(res){
+    var d = res.data || {};
+    var quotes = (Array.isArray(d.quotes) ? d.quotes : []).map(function(q){
+      var t = cleanText(q);
+      var src = null;
+      for (var i = 0; i < hits.length; i++){
+        if (nbHas(hits[i].text, t) || nbHas(t, hits[i].text)){ src = hits[i].src; break; }
+      }
+      return { text: t, src: src, quote: t };
+    }).filter(function(q){ return q.text; }).slice(0, 4);
+    var answer = cleanText(d.answer || '');
+    var found = d.found !== false && !!answer;
+    return {
+      kind: found ? 'answer' : 'none',
+      ai: true,
+      parts: [{ text: answer || 'المستند مش بيقول حاجة عن السؤال ده.', src: quotes[0] ? quotes[0].src : null }],
+      quotes: quotes,
+      terms: nbQaTokens(question),
+      model: res.model
+    };
+  });
 }
 
 function nbAsk(question){
   var st = state.nb;
   if (!question || !question.trim()) return;
+  question = question.trim();
   st.qa = st.qa || [];
-  var res = nbAnswer(st.qaIndex, question.trim());
-  st.qa.push({ q: question.trim(), res: res });
-  nbQaRender();
+  var prov = ($('prov') && $('prov').value) || 'local';
+  var key = prov === 'local' ? '' : keyFor(prov);
+  var entry = { q: question };
+  st.qa.push(entry);
+  if (key){
+    entry.pending = true;
+    nbQaRender();
+    nbAiAnswer(question, key, prov).then(function(res){
+      entry.res = res; entry.pending = false; nbQaRender();
+    }, function(err){
+      entry.res = nbAnswer(st.qaIndex, question);
+      entry.pending = false;
+      entry.warn = 'مقدرتش أوصل للنموذج (' + msgOf(err) + ')، فدوّرت في جُمل الملف.';
+      nbQaRender();
+    });
+  } else {
+    entry.res = nbAnswer(st.qaIndex, question);
+    nbQaRender();
+  }
   var input = $('nb-qa-input');
   if (input) input.value = '';
 }
-
 function nbQaSuggestions(doc, corpus){
   var out = [];
   var dates = nbDateClaims(doc, state.data || {});
@@ -3258,16 +3842,20 @@ function nbBuildAll(doc, d){
   /* a long document earns more cards and more questions: the cap is a
      readability floor, not a ceiling on what the file has to say */
   var big = doc.units.length > 20;
-  var cards = nbBuildCards(doc, d, corpus, big ? 40 : 30);
+  var cardCap = Math.max(40, Math.min(240, doc.units.length * 3));
+  var cards = nbBuildCards(doc, d, corpus, cardCap);
   var quiz = nbQuizItems(doc, d, corpus, big ? 12 : 8);
   var table = nbTableRows(doc, d, corpus);
   var slides = nbBuildSlides(doc, d, corpus);
-  var audio = {
-    deep: nbAudioScript(doc, d, corpus, 'deep'),
-    brief: nbAudioScript(doc, d, corpus, 'brief'),
-    critique: nbAudioScript(doc, d, corpus, 'critique'),
-    debate: nbAudioScript(doc, d, corpus, 'debate')
-  };
+  var videoScenes = nbBuildSlides(doc, d, corpus).slice(0, 12).map(function(sl){
+    return { kind: sl.kind, kicker: sl.kicker || (sl.kind === 'title' ? '' : ''), title: sl.title, sub: sl.sub || '',
+      bullets: (sl.bullets || []).map(function(b){ return b.text; }) };
+  });
+  var audio = { ar: {}, en: {} };
+  ['deep', 'brief', 'critique', 'debate'].forEach(function(f){
+    audio.ar[f] = nbAudioScript(doc, d, corpus, f);
+    audio.en[f] = nbAudioScriptEn(doc, d, corpus, f);
+  });
   var claims = [], seen = {};
   function add(c){
     if (!c) return;
@@ -3281,7 +3869,7 @@ function nbBuildAll(doc, d){
   nbTableFacts(doc).forEach(function(r){ add({ text: r.context + ' — ' + r.value, src: r.src, quote: r.quote, ok: true, table: true }); });
   quiz.forEach(function(q){ add({ text: q.explain.text, src: q.explain.src, quote: q.explain.quote, ok: true }); });
   return { doc: doc, corpus: corpus, reports: reports, cards: cards, quiz: quiz, table: table,
-    slides: slides, audio: audio, claims: claims };
+    slides: slides, audio: audio, claims: claims, videoScenes: videoScenes };
 }
 
 /* ================= exports ================= */
