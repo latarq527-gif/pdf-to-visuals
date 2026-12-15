@@ -123,25 +123,25 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .mm-head .s{font-size:13px;color:#9fae9c;margin-top:4px}
 .mm-map{position:relative}
 .mm-svg{width:100%;height:auto;display:block}
-.mm-halo{fill:rgba(201,162,39,.10)}
-.mm-core{fill:#1b241d;stroke:#c9a227;stroke-width:2}
-.mm-core-t{fill:#f0e9d8;font-family:var(--nk);font-weight:800;font-size:15px}
-.mm-core-s{fill:#9fae9c;font-size:11px}
-.mm-spoke{stroke:#2f4a35;stroke-width:1.5}
-.mm-dot{fill:var(--c,#c9a227);stroke:#0d120f;stroke-width:2;transition:transform .18s ease}
-.mm-num{fill:#10130e;font-family:var(--nk);font-weight:800;font-size:13px;pointer-events:none}
-.sheet.dark .pg-body{display:flex;flex-direction:column;justify-content:center}
+.mm-halo{fill:rgba(43,75,255,.05)}
+.mm-core{fill:#fff;stroke:#cfd6ea;stroke-width:1.5}
+.mm-core-t{fill:#14120e;font-family:var(--nk);font-weight:800;font-size:15px}
+.mm-core-s{fill:#6b6454;font-size:11px}
+.mm-spoke{stroke:#dfe3ee;stroke-width:1.5}
+.mm-dot{fill:#2b4bff;stroke:#fff;stroke-width:2;transition:transform .18s ease}
+.mm-num{fill:#fff;font-family:var(--nk);font-weight:800;font-size:13px;pointer-events:none}
+#sheet-mind .pg-body{display:flex;flex-direction:column;justify-content:center}
 .mm-node{cursor:pointer}
-.mm-node:hover .mm-dot{stroke:#f0e9d8;stroke-width:3}
-.mm-node.on .mm-dot{stroke:#f0e9d8;stroke-width:5}
-.mm-node.on .mm-lab{fill:#fff}
-.mm-lab{fill:#e8e2d2;font-family:var(--nk);font-weight:800;font-size:14px}
-.mm-sub{fill:#9fae9c;font-size:11px}
-.mm-panel{margin-top:6px;background:#151c17;border:1px solid #26332a;border-radius:14px;padding:12px 14px;min-height:84px}
-.mm-panel .mm-empty{color:#8d9a8a;font-size:12.5px;text-align:center;padding:18px 0}
-.mm-panel .mm-ph{font-family:var(--nk);font-weight:800;font-size:15px;color:#f0e9d8;margin:0 0 8px}
+.mm-node:hover .mm-dot{stroke:#14120e;stroke-width:2.5}
+.mm-node.on .mm-dot{fill:#14120e;stroke:#14120e;stroke-width:2.5}
+.mm-node.on .mm-lab{fill:#14120e;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.mm-lab{fill:#3a3428;font-family:var(--nk);font-weight:800;font-size:14px}
+.mm-sub{fill:#8a8375;font-size:11px}
+.mm-panel{margin-top:6px;background:#f7f9ff;border:1px solid rgba(20,26,45,.10);border-radius:14px;padding:12px 14px;min-height:84px}
+.mm-panel .mm-empty{color:#8a8375;font-size:12.5px;text-align:center;padding:18px 0}
+.mm-panel .mm-ph{font-family:var(--nk);font-weight:800;font-size:15px;color:#14120e;margin:0 0 8px}
 .mm-panel .chips{display:flex;flex-wrap:wrap;gap:6px}
-.mm-panel .chip{background:#1f2a22;color:#dfe6d9;border:1px solid #2f3f34;border-radius:8px;padding:4px 9px;font-size:12px}
+.mm-panel .chip{background:#fff;color:#3a3428;border:1px solid rgba(20,26,45,.12);border-radius:8px;padding:4px 9px;font-size:12px}
 .mm-data{display:none}
 .spine{position:relative;padding-inline-end:26px}
 .spine:before{content:'';position:absolute;inset-block:6px 6px;inset-inline-end:9px;width:2px;background:linear-gradient(180deg,var(--gold2),#2f4a35)}
@@ -2142,13 +2142,17 @@ function renderMind(d, kind){
     var ang = -Math.PI / 2 + i * 2 * Math.PI / n;
     var x = CX + R * Math.cos(ang), y = CY + R * Math.sin(ang);
     var c = Math.cos(ang), si = Math.sin(ang);
-    var flat = Math.abs(c) < 0.28;
-    var anchor = flat ? 'middle' : (c > 0 ? 'start' : 'end');
-    var off = flat ? 24 : 34;
-    var tx = CX + (R + off) * c, ty = CY + (R + off) * si + (flat ? (si < 0 ? -8 : 22) : 6);
+    /* vertical branches: label above/below the dot. side branches: label outside it,
+       so the dot never sits on top of the word. */
+    var vertical = Math.abs(c) < 0.28;
+    /* the page is RTL, so in SVG text-anchor start sits on the text's right edge:
+       a branch on the right needs anchor end to grow away from the centre. */
+    var anchor = vertical ? 'middle' : (c > 0 ? 'end' : 'start');
+    var tx = vertical ? x : x + (c > 0 ? 24 : -24);
+    var ty = vertical ? y + (si < 0 ? -28 : 34) : y + 6;
     /* the branch name without its "الفصل الأول:" scaffolding — the dot carries the number */
     var label = String(a.name || '').replace(/^\s*(الفصل|القسم|الباب|الوحدة)\s+\S+\s*[:：]?\s*/, '').slice(0, 18);
-    return '<g class="mm-node" data-ax="' + i + '" style="--c:' + AXIS_COLORS[i % AXIS_COLORS.length] + '">' +
+    return '<g class="mm-node" data-ax="' + i + '">' +
       '<line class="mm-spoke" x1="' + CX + '" y1="' + CY + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>' +
       '<circle class="mm-dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15"/>' +
       '<text class="mm-num" x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" text-anchor="middle">' + ar(i + 1) + '</text>' +
@@ -2162,7 +2166,7 @@ function renderMind(d, kind){
     '<text class="mm-core-t" x="' + CX + '" y="' + (CY - 6) + '" text-anchor="middle">الملف</text>' +
     '<text class="mm-core-s" x="' + CX + '" y="' + (CY + 20) + '" text-anchor="middle">' + ar(n) + ' محاور · دوس</text>' +
     nodes + '</svg>';
-  return '<div class="sheet dark" id="sheet-mind"><div class="sheet-in">' +
+  return '<div class="sheet" id="sheet-mind"><div class="sheet-in">' +
     '<div class="mm-head"><div class="t">' + esc(d.title).slice(0, 60) + '</div><div class="s">خريطة الأقسام · ' + ar(n) + ' محاور · دوس على أي فرع</div></div>' +
     '<div class="mm-map">' + svg + '</div>' +
     '<div class="mm-panel" id="mm-panel"><div class="mm-empty">اختار فرع من الخريطة، وهتلاقي نقاطه هنا.</div></div>' +
