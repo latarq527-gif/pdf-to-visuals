@@ -303,6 +303,12 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .qa-tag{display:inline-block;font-family:var(--nk);font-size:11px;color:#cfe3c8;background:#1e2a1f;border:1px solid #3b4d3a;border-radius:999px;padding:1px 8px;margin-bottom:4px}
 .qa-entry.none .qa-tag{color:#f0cdb4;background:#2a1e17;border-color:#5a3f2f}
 .qa-caveat{margin:4px 0;font-size:12px;color:#e0c79a;background:#221b12;border:1px solid #4a3a22;border-radius:8px;padding:5px 9px}
+.audio-engine{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 0}
+.audio-pick{font-size:12px;color:#a9b6a6;display:flex;gap:6px;align-items:center}
+.audio-pick select{width:auto;min-width:190px;padding:6px 9px;font-size:12.5px}
+.audio-chk{font-size:12px;color:#c8d2c4;display:flex;gap:6px;align-items:center;cursor:pointer}
+.audio-chk input{width:auto}
+.hint-in{color:#8d998b;font-size:11px}
 .qa-ai{margin:6px 0;font-size:13.5px;line-height:2;color:#eef3ea}
 .qa-quotes{margin-top:10px;border-top:1px solid #2c3a2d;padding-top:8px}
 .qa-sub{font-size:11px;color:#9aa79a;margin-bottom:5px}
@@ -2016,6 +2022,7 @@ function renderAll(d, cov, doc){
   nb.quizItems = nb.quiz;
   nb.quiz = { items: nb.quizItems, i: 0, chosen: null, hint: false, right: 0, wrong: [], done: false };
   nb.slideSel = {}; nb.audioFormat = 'deep'; nb.audioLang = docLangOf(doc); nb.audioIndex = -1; nb.speaking = false; nb.presentI = 0;
+  nb.onlineVoice = lsGet('malaff_online_voice') === '1';
   nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
   var cardUnits = {};
   nb.cards.forEach(function(c){ if (c.src) cardUnits[c.src] = 1; });
@@ -3101,6 +3108,15 @@ function nbAudioRender(){
   var tabs = opts.map(function(o){
     return '<button class="' + (st.audioFormat === o[0] ? 'primary' : 'ghost') + ' sm" data-nb="audio-format" data-f="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
+  var langVoices = NB_VOICES.list.filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
+  var chosen = nbVoiceFor(lang);
+  var voiceOptions = (langVoices.length
+      ? langVoices.map(function(v){
+          return '<option value="' + esc(v.voiceURI) + '"' + (chosen && chosen.voiceURI === v.voiceURI ? ' selected' : '') + '>' + esc(v.name) + ' (' + esc(v.lang) + ')</option>';
+        }).join('')
+      : '<option value="">مفيش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت على الجهاز</option>') +
+    (NB_VOICES.list.length ? '' : '');
+  if (!NB_VOICES.ready){ nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); }); }
   var lines = a.lines.map(function(l, i){
     return '<div class="audio-line' + (st.audioIndex === i ? ' on' : '') + '" data-i="' + i + '">' +
       '<b class="audio-who">' + esc(NB_HOSTS[l.who]) + '</b>' +
@@ -3112,6 +3128,10 @@ function nbAudioRender(){
       '<div class="nbx-tools">' + langTabs + tabs +
       '<button class="ghost sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">تنزيل السكربت</button></div></div>' +
+    '<div class="audio-engine">' +
+      '<label class="audio-pick">الصوت: <select data-nb="audio-voice">' + voiceOptions + '</select></label>' +
+      '<label class="audio-chk"><input type="checkbox" data-nb="audio-online"' + (st.onlineVoice ? ' checked' : '') + '> صوت أونلاين لو مفيش صوت عربي على الجهاز <span class="hint-in">(بيتبعت نص الملخص لجوجل — الملف نفسه ما بيخرجش)</span></label>' +
+    '</div>' +
     '<p class="nbx-note">ده سكربت مقروء من نص الملف، والتشغيل بصوت المتصفح. مش صوت استوديو مولَّد زي اللي في NotebookLM.</p>' +
     '<div class="audio-lines">' + lines + '</div>';
 }
@@ -3504,56 +3524,146 @@ function nbSlidesPdf(){
 
 /* ---------- browser speech playback (script only, not studio audio) ---------- */
 var nbSpeakState = { on:false, i:0, token:0 };
+/* Browsers load their voices asynchronously: getVoices() is empty on the first
+   call, so the old code never saw the Arabic voice and read Arabic with the
+   default English one. Wait for the list, remember it, and let the reader pick. */
+var NB_VOICES = { list: [], ready: false };
+
+function nbLoadVoices(cb){
+  var ss = window.speechSynthesis;
+  if (!ss){ cb([]); return; }
+  var now = ss.getVoices();
+  if (now && now.length){ NB_VOICES.list = now; NB_VOICES.ready = true; cb(now); return; }
+  var done = false;
+  function finish(){
+    if (done) return;
+    done = true;
+    var l = ss.getVoices() || [];
+    NB_VOICES.list = l; NB_VOICES.ready = true;
+    cb(l);
+  }
+  try { ss.addEventListener('voiceschanged', finish, { once: true }); } catch(e){}
+  setTimeout(finish, 1500);
+}
+
+function nbVoiceList(){
+  var l = NB_VOICES.list.slice();
+  l.sort(function(a, b){
+    var aa = /^ar/i.test(a.lang) ? 0 : 1, bb = /^ar/i.test(b.lang) ? 0 : 1;
+    if (aa !== bb) return aa - bb;
+    return String(a.name).localeCompare(String(b.name));
+  });
+  return l;
+}
+
+function nbSavedVoice(lang){
+  var uri = lsGet('malaff_voice_' + lang) || '';
+  if (!uri) return null;
+  for (var i = 0; i < NB_VOICES.list.length; i++){ if (NB_VOICES.list[i].voiceURI === uri) return NB_VOICES.list[i]; }
+  return null;
+}
+
+function nbVoiceFor(lang){
+  var saved = nbSavedVoice(lang);
+  if (saved) return saved;
+  var list = NB_VOICES.list.filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
+  return list[0] || null;
+}
+
+/* Speech that runs in the page itself: no request, no text leaves the device. */
+function nbSpeakBrowser(line, voice, done){
+  var ss = window.speechSynthesis;
+  if (!ss){ done(); return; }
+  var u = new SpeechSynthesisUtterance(line);
+  if (voice){ u.voice = voice; u.lang = voice.lang; }
+  else u.lang = 'ar';
+  u.rate = 1; u.pitch = 1;
+  u.onend = function(){ done(); };
+  u.onerror = function(){ done(); };
+  ss.speak(u);
+}
+
+/* Online speech: the narration text goes to Google's public TTS endpoint (the
+   document itself never does). Off by default, and the panel says so. */
+var NB_ONLINE = { el: null, token: 0 };
+function nbOnlineUrl(text, lang){
+  return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + (lang === 'en' ? 'en' : 'ar') +
+    '&q=' + encodeURIComponent(text);
+}
+function nbSpeakOnline(line, lang, done){
+  var parts = [], cur = '';
+  String(line).split(/\s+/).forEach(function(w){
+    if ((cur + ' ' + w).trim().length > 180){ if (cur) parts.push(cur.trim()); cur = w; }
+    else cur = (cur + ' ' + w).trim();
+  });
+  if (cur) parts.push(cur.trim());
+  var myToken = ++NB_ONLINE.token;
+  var i = 0;
+  function next(){
+    if (myToken !== NB_ONLINE.token || i >= parts.length){ done(); return; }
+    var audio = NB_ONLINE.el || (NB_ONLINE.el = new Audio());
+    audio.onended = function(){ i++; next(); };
+    audio.onerror = function(){ i++; next(); };
+    audio.src = nbOnlineUrl(parts[i], lang);
+    var pr = audio.play();
+    if (pr && pr.catch) pr.catch(function(){
+      /* the browser blocks sound until it has a real click: say so once instead
+         of racing through every line in silence */
+      if (i === 0){
+        NB_ONLINE.token++;
+        state.nb.speaking = false;
+        showErr('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني — أول ضغطة بتفتح الصوت.');
+        nbAudioRender();
+      } else { i++; next(); }
+    });
+  }
+  next();
+}
+
 function nbStopSpeak(){
   nbSpeakState.on = false; nbSpeakState.token++;
+  NB_ONLINE.token++;
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
+  try { if (NB_ONLINE.el) { NB_ONLINE.el.pause(); NB_ONLINE.el.removeAttribute('src'); } } catch(e){}
   state.nb && (state.nb.speaking = false);
   if (state.nb && $('nb-audio')) nbAudioRender();
 }
+
 function nbSpeak(){
-  if (!('speechSynthesis' in window)){ showErr('المتصفح ده مش بيدعم القراءة الصوتية.'); return; }
+  if (!('speechSynthesis' in window) && !state.nb.onlineVoice){ showErr('المتصفح ده مش بيدعم القراءة الصوتية.'); return; }
   var st = state.nb;
   if (st.speaking){ nbStopSpeak(); return; }
   var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
   if (!a.lines.length) return;
-  var all = window.speechSynthesis.getVoices();
-  var arV = all.filter(function(v){ return /^ar/i.test(v.lang); });
-  var enV = all.filter(function(v){ return /^en/i.test(v.lang); });
-  if (!arV.length){
-    showNotice('مفيش صوت عربي مثبّت في المتصفح، فهنقرأ بالصوت الافتراضي. السكربت نفسه تقدر تنزّله وتسمعه بره.');
-  }
-  function voiceFor(text){
-    var t = String(text || ''), ar = 0, la = 0;
-    for (var i = 0; i < t.length; i++){
-      var c = t.charCodeAt(i);
-      if (c >= 0x621 && c <= 0x64A) ar++;
-      else if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) la++;
-    }
-    if (ar >= la) return arV[0] || enV[0] || null;
-    return enV[0] || arV[0] || null;
-  }
+  var lang = st.audioLang || 'ar';
   st.speaking = true; st.audioIndex = 0;
   var myToken = ++nbSpeakState.token;
   nbAudioRender();
-  function speakLine(i){
-    if (myToken !== nbSpeakState.token || i >= a.lines.length){
-      if (myToken === nbSpeakState.token){ st.speaking = false; st.audioIndex = -1; nbAudioRender(); }
-      return;
+  nbLoadVoices(function(voices){
+    var arV = voices.filter(function(v){ return /^ar/i.test(v.lang); });
+    var chosen = nbVoiceFor(lang);
+    if (!st.onlineVoice && lang === 'ar' && !chosen){
+      /* no Arabic voice on this machine: fall back to the online reader on its
+         own, and say what that means, instead of reading Arabic in English */
+      st.onlineVoice = true;
+      lsSet('malaff_online_voice', '1');
+      showNotice('مفيش صوت عربي مثبّت على الجهاز، فبنقرأ بصوت أونلاين. النص اللي بيتبعت لجوجل هو ملخص الملف بس — الملف نفسه ما بيخرجش من جهازك.');
+      nbAudioRender();
     }
-    st.audioIndex = i; nbAudioRender();
-    var l = a.lines[i];
-    var u = new SpeechSynthesisUtterance(l.text);
-    var v = voiceFor(l.text);
-    u.lang = v ? v.lang : (st.audioLang === 'en' ? 'en-US' : 'ar-EG');
-    if (v) u.voice = v;
-    u.rate = 1;
-    u.onend = function(){ speakLine(i + 1); };
-    u.onerror = function(){ speakLine(i + 1); };
-    window.speechSynthesis.speak(u);
-  }
-  speakLine(0);
+    function speakLine(i){
+      if (myToken !== nbSpeakState.token || i >= a.lines.length){
+        if (myToken === nbSpeakState.token){ st.speaking = false; st.audioIndex = -1; nbAudioRender(); }
+        return;
+      }
+      st.audioIndex = i; nbAudioRender();
+      var line = a.lines[i].text;
+      var next = function(){ speakLine(i + 1); };
+      if (st.onlineVoice) nbSpeakOnline(line, lang, next);
+      else nbSpeakBrowser(line, chosen, next);
+    }
+    speakLine(0);
+  });
 }
-
 
 /* ---------- ask the document: extractive answers with a not-found state ---------- */
 var NB_QA_STOP = ['من','في','إلى','على','عن','أن','إن','ما','ماذا','كيف','لماذا','متى','أين','هل','هو','هي','هما',
@@ -3630,12 +3740,23 @@ function nbAnswer(index, question){
     return !Object.keys(vocab).some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); });
   }).slice(0, 2);
 
+  /* two words that sit next to each other in the question and again in the
+     sentence are a phrase, not two loose hits: «موعد التسليم» beats a sentence
+     that merely says «موعد» somewhere else */
+  var qWords = nbNorm(question).replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/)
+    .filter(function(w){ return w.length > 2 && NB_QA_STOP.indexOf(w) < 0; });
+  var vocabArr = Object.keys(vocab);
   var scored = index.rows.map(function(r){
     var score = 0, hit = 0;
     terms.forEach(function(t){
       if (r.tf[t]){ score += (index.idf[t] || 1) * (1 + Math.log(r.tf[t])); hit++; }
-      else if (Object.keys(r.tf).some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); })) score += 0.4;
+      else if (vocabArr.some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); })) score += 0.4;
     });
+    if (hit){
+      for (var k = 0; k + 1 < qWords.length; k++){
+        if (r.s.key && r.s.key.indexOf(qWords[k] + ' ' + qWords[k + 1]) > -1) score += 1.2;
+      }
+    }
     return { s: r.s, score: score / Math.sqrt(Math.max(1, r.len)), hit: hit };
   }).filter(function(x){ return x.score > 0; });
   scored.sort(function(a, b){ return b.score - a.score; });
@@ -3713,16 +3834,17 @@ function nbQaRender(){
   var hasKey = prov !== 'local' && !!keyFor(prov);
   var log = (st.qa || []).slice(-6).map(function(entry){
     var head = '<div class="qa-q">' + esc(entry.q) + '</div>';
-    if (entry.pending){
+    if (entry.pending && !entry.res){
       return '<div class="qa-entry">' + head + '<div class="qa-a"><div class="qa-tag">بيدور في الملف…</div></div></div>';
     }
+    var pend = entry.pending ? '<div class="qa-caveat">بيدقّق الإجابة بالنموذج…</div>' : '';
     var r = entry.res || { kind:'empty', terms: [] };
     var warn = entry.warn ? '<div class="qa-caveat">' + esc(entry.warn) + '</div>' : '';
     if (r.kind === 'answer' && r.ai){
       var qs = (r.quotes || []).map(function(c){
         return '<li>«' + esc(nbClip(c.text, 260)) + '»' + (c.src ? '<span class="src">' + esc(shortUnit(state.kind, c.src)) + '</span>' : '') + '</li>';
       }).join('');
-      return '<div class="qa-entry ok">' + head + '<div class="qa-a"><div class="qa-tag">إجابة من الملف</div>' + warn +
+      return '<div class="qa-entry ok">' + head + '<div class="qa-a"><div class="qa-tag">إجابة من الملف</div>' + warn + pend +
         '<p class="qa-ai">' + esc(r.parts[0] ? r.parts[0].text : '') + '</p>' +
         (qs ? '<div class="qa-quotes"><div class="qa-sub">اللي الإجابة مبنية عليه:</div><ul>' + qs + '</ul></div>' : '') +
         '</div></div>';
@@ -3742,7 +3864,7 @@ function nbQaRender(){
             return '<li>' + esc(nbClip(c.text, 160)) + nbCite(c) + '</li>';
           }).join('') + '</ul></div>' : '';
       return '<div class="qa-entry ok">' + head + warn +
-        '<div class="qa-a"><div class="qa-tag">' + (r.ambiguous ? 'أكتر من احتمال' : 'من الملف') + '</div>' +
+        '<div class="qa-a"><div class="qa-tag">' + (r.ambiguous ? 'أكتر من احتمال' : 'من الملف') + '</div>' + pend +
         caveat + amb + '<ul>' + lines + '</ul>' +
         '<div class="qa-src">' + esc(srcs) + '</div>' + rel + '</div></div>';
     }
@@ -3839,20 +3961,21 @@ function nbAsk(question){
   var key = prov === 'local' ? '' : keyFor(prov);
   var entry = { q: question };
   st.qa.push(entry);
+  /* the file answers immediately; the model only refines it, so the reader
+     never sits in front of an empty box waiting for a network round trip */
+  entry.res = nbAnswer(st.qaIndex, question);
+  entry.pending = !!key;
+  nbQaRender();
   if (key){
-    entry.pending = true;
-    nbQaRender();
     nbAiAnswer(question, key, prov).then(function(res){
-      entry.res = res; entry.pending = false; nbQaRender();
-    }, function(err){
-      entry.res = nbAnswer(st.qaIndex, question);
+      if (res && res.parts && res.parts[0] && res.parts[0].text) entry.res = res;
       entry.pending = false;
-      entry.warn = 'مقدرتش أوصل للنموذج (' + msgOf(err) + ')، فدوّرت في جُمل الملف.';
+      nbQaRender();
+    }, function(err){
+      entry.pending = false;
+      entry.warn = 'النموذج مردش (' + msgOf(err) + ') — الإجابة اللي فوق من جُمل الملف نفسه.';
       nbQaRender();
     });
-  } else {
-    entry.res = nbAnswer(st.qaIndex, question);
-    nbQaRender();
   }
   var input = $('nb-qa-input');
   if (input) input.value = '';
@@ -4195,7 +4318,20 @@ document.addEventListener('click', function(e){
 });
 document.addEventListener('change', function(e){
   var el = e.target.closest ? e.target.closest('[data-nb="slide-toggle"]') : null;
-  if (el) nbAction('slide-toggle', el, e);
+  if (el){ nbAction('slide-toggle', el, e); return; }
+  var on = e.target.closest ? e.target.closest('[data-nb="audio-online"]') : null;
+  if (on && state.nb){
+    state.nb.onlineVoice = !!on.checked;
+    lsSet('malaff_online_voice', on.checked ? '1' : '0');
+    if (state.nb.speaking) nbStopSpeak();
+    return;
+  }
+  var v = e.target.closest ? e.target.closest('[data-nb="audio-voice"]') : null;
+  if (v && state.nb && v.value){
+    lsSet('malaff_voice_' + (state.nb.audioLang || 'ar'), v.value);
+    if (state.nb.speaking) nbStopSpeak();
+    showNotice('الصوت اتغيّر. دوس تشغيل تاني.');
+  }
 });
 document.addEventListener('keydown', function(e){
   if (e.key === 'Enter' && e.target && e.target.id === 'nb-qa-input'){
