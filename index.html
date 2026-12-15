@@ -3630,39 +3630,41 @@ function nbStopSpeak(){
 }
 
 function nbSpeak(){
-  if (!('speechSynthesis' in window) && !state.nb.onlineVoice){ showErr('المتصفح ده مش بيدعم القراءة الصوتية.'); return; }
   var st = state.nb;
   if (st.speaking){ nbStopSpeak(); return; }
   var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
   if (!a.lines.length) return;
   var lang = st.audioLang || 'ar';
+  if (!NB_VOICES.ready){
+    /* the voice list has not arrived yet: load it, then let the reader press
+       play again — starting sound outside the click is blocked by the browser */
+    nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); });
+    showErr('المتصفح لسه بيحمّل الأصوات. دوس «تشغيل» تاني.');
+    return;
+  }
+  var chosen = nbVoiceFor(lang);
+  if (!st.onlineVoice && lang === 'ar' && !chosen){
+    st.onlineVoice = true;
+    lsSet('malaff_online_voice', '1');
+    showNotice('مفيش صوت عربي مثبّت على الجهاز، فبنقرأ بصوت أونلاين. النص اللي بيتبعت لجوجل هو ملخص الملف بس — الملف نفسه ما بيخرجش من جهازك.');
+  }
+  var useOnline = !!st.onlineVoice;
   st.speaking = true; st.audioIndex = 0;
   var myToken = ++nbSpeakState.token;
   nbAudioRender();
-  nbLoadVoices(function(voices){
-    var arV = voices.filter(function(v){ return /^ar/i.test(v.lang); });
-    var chosen = nbVoiceFor(lang);
-    if (!st.onlineVoice && lang === 'ar' && !chosen){
-      /* no Arabic voice on this machine: fall back to the online reader on its
-         own, and say what that means, instead of reading Arabic in English */
-      st.onlineVoice = true;
-      lsSet('malaff_online_voice', '1');
-      showNotice('مفيش صوت عربي مثبّت على الجهاز، فبنقرأ بصوت أونلاين. النص اللي بيتبعت لجوجل هو ملخص الملف بس — الملف نفسه ما بيخرجش من جهازك.');
-      nbAudioRender();
+  /* everything below runs inside the click, so the browser lets the sound start */
+  function speakLine(i){
+    if (myToken !== nbSpeakState.token || i >= a.lines.length){
+      if (myToken === nbSpeakState.token){ st.speaking = false; st.audioIndex = -1; nbAudioRender(); }
+      return;
     }
-    function speakLine(i){
-      if (myToken !== nbSpeakState.token || i >= a.lines.length){
-        if (myToken === nbSpeakState.token){ st.speaking = false; st.audioIndex = -1; nbAudioRender(); }
-        return;
-      }
-      st.audioIndex = i; nbAudioRender();
-      var line = a.lines[i].text;
-      var next = function(){ speakLine(i + 1); };
-      if (st.onlineVoice) nbSpeakOnline(line, lang, next);
-      else nbSpeakBrowser(line, chosen, next);
-    }
-    speakLine(0);
-  });
+    st.audioIndex = i; nbAudioRender();
+    var line = a.lines[i].text;
+    var next = function(){ speakLine(i + 1); };
+    if (useOnline) nbSpeakOnline(line, lang, next);
+    else nbSpeakBrowser(line, chosen, next);
+  }
+  speakLine(0);
 }
 
 /* ---------- ask the document: extractive answers with a not-found state ---------- */
