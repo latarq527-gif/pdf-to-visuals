@@ -3075,7 +3075,7 @@ function nbAudioRender(){
       (l.src ? '<span class="src">' + esc(shortUnit(state.kind, l.src)) + '</span>' : '') + '</div>';
   }).join('');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">ملخص صوتي</div>' +
-      '<div class="nbx-sub">' + (lang === 'ar' ? 'سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) : a.lines.length + ' lines · about ' + nbFmtDur(a.seconds)) + ' · تشغيل بصوت المتصفح</div></div>' +
+      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · تشغيل بصوت المتصفح</div></div>' +
       '<div class="nbx-tools">' + langTabs + tabs +
       '<button class="ghost sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">تنزيل السكربت</button></div></div>' +
