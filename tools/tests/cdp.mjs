@@ -21,7 +21,7 @@ export function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function waitForJson(port) {
+export async function waitForJson(port) {
   for (let i = 0; i < 150; i++) {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json`);
@@ -36,7 +36,7 @@ async function waitForJson(port) {
   throw new Error("chrome did not expose a page target on port " + port);
 }
 
-class Session {
+export class Session {
   constructor(ws) {
     this.ws = ws;
     this.id = 0;
@@ -110,6 +110,24 @@ export const STATE = `(() => ({
   cov: state.coverage,
   text: state.text
 }))()`;
+
+/** Attach to the first page target on a running Chrome and enable the domains. */
+export async function connect(port) {
+  const wsUrl = await waitForJson(port);
+  const ws = new WebSocket(wsUrl);
+  await new Promise((res, rej) => {
+    ws.addEventListener("open", res);
+    ws.addEventListener("error", rej);
+  });
+  const session = new Session(ws);
+  await session.send("Page.enable");
+  await session.send("Runtime.enable");
+  await session.send("Log.enable");
+  await session.send("DOM.enable");
+  await session.send("Performance.enable");
+  await sleep(1200);
+  return { session, ws };
+}
 
 export async function launch() {
   const port = 9500 + Math.floor(Math.random() * 300);
