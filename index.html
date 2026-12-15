@@ -3124,7 +3124,7 @@ function nbAudioRender(){
       (l.src ? '<span class="src">' + esc(shortUnit(state.kind, l.src)) + '</span>' : '') + '</div>';
   }).join('');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">ملخص صوتي</div>' +
-      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · تشغيل بصوت المتصفح</div></div>' +
+      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · ' + (st.onlineVoice ? 'صوت أونلاين' : 'صوت المتصفح') + '</div></div>' +
       '<div class="nbx-tools">' + langTabs + tabs +
       '<button class="ghost sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">تنزيل السكربت</button></div></div>' +
@@ -3586,6 +3586,21 @@ function nbSpeakBrowser(line, voice, done){
 /* Online speech: the narration text goes to Google's public TTS endpoint (the
    document itself never does). Off by default, and the panel says so. */
 var NB_ONLINE = { el: null, token: 0 };
+var NB_SILENCE = 'data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
+/* Browsers only allow sound after a real tap. The first tap anywhere on the
+   page starts and stops a silent clip on the one element we later reuse, which
+   unlocks it — otherwise the reader presses «تشغيل» and nothing happens. */
+function nbUnlockAudio(){
+  if (NB_ONLINE.el) return;
+  try {
+    var a = new Audio(NB_SILENCE);
+    a.volume = 0;
+    var pr = a.play();
+    if (pr && pr.then) pr.then(function(){ try { a.pause(); a.currentTime = 0; } catch(e){} }, function(){});
+    NB_ONLINE.el = a;
+  } catch(e){}
+}
 function nbOnlineUrl(text, lang){
   return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + (lang === 'en' ? 'en' : 'ar') +
     '&q=' + encodeURIComponent(text);
@@ -3606,13 +3621,16 @@ function nbSpeakOnline(line, lang, done){
     audio.onerror = function(){ i++; next(); };
     audio.src = nbOnlineUrl(parts[i], lang);
     var pr = audio.play();
-    if (pr && pr.catch) pr.catch(function(){
-      /* the browser blocks sound until it has a real click: say so once instead
-         of racing through every line in silence */
+    if (pr && pr.catch) pr.catch(function(e){
+      var name = (e && e.name) || '';
       if (i === 0){
         NB_ONLINE.token++;
         state.nb.speaking = false;
-        showErr('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني — أول ضغطة بتفتح الصوت.');
+        if (name === 'NotAllowedError'){
+          showErr('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني — أول ضغطة بتفتح الصوت.');
+        } else {
+          showErr('الصوت الأونلاين مش راضي يشتغل (' + (name || 'خطأ شبكة') + '). جرّب صوت المتصفح من القائمة، أو نزّل السكربت.');
+        }
         nbAudioRender();
       } else { i++; next(); }
     });
@@ -4313,6 +4331,7 @@ $('reset').addEventListener('click', function(){
   renderPlaceholder('المخرجات هتظهر هنا بعد ما ترفع ملف.', 'PDF أو Word أو PowerPoint — ومن غير مفتاح كمان.');
 });
 
+document.addEventListener('pointerdown', nbUnlockAudio, { capture: true, once: true });
 document.addEventListener('click', function(e){
   var el = e.target.closest ? e.target.closest('[data-nb]') : null;
   if (!el || el.getAttribute('data-nb') === 'slide-toggle') return;
