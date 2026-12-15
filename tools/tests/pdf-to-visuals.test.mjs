@@ -88,6 +88,21 @@ async function buildFixtures() {
     ]),
   );
 
+  // a file that opens with two text-less pages and ends with two more: the
+  // numbering has to survive both ends, not just one blank page in the middle
+  files.blankEnds = join(FIXTURES, "blank-ends.pdf");
+  await writeFile(
+    files.blankEnds,
+    makePdf([
+      { image: { width: 32, height: 32 } },
+      { image: { width: 32, height: 32 } },
+      { lines: ["Overview", "The crew prepared the nursery beds before the season."] },
+      { lines: ["Results", "Every plot yielded more than the previous year's average."] },
+      { image: { width: 32, height: 32 } },
+      { image: { width: 32, height: 32 } },
+    ]),
+  );
+
   files.corrupt = join(FIXTURES, "corrupt.pdf");
   await writeFile(
     files.corrupt,
@@ -102,6 +117,17 @@ async function buildFixtures() {
 
   files.legacyDoc = join(FIXTURES, "old.doc");
   await writeFile(files.legacyDoc, Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]));
+
+  // thirty sections: long enough that every product needs more than one page
+  const longDoc = [{ h1: "دليل المزرعة التجريبية" }];
+  for (let i = 1; i <= 30; i++) {
+    longDoc.push({ h2: `القسم ${i}: العمل الميداني` });
+    longDoc.push({ p: `في القسم ${i} نقيس المسافة ${i} سم بين الصفوف قبل الزراعة.` });
+    longDoc.push({ p: `يجب تسجيل عدد ${i} نبات في السجل قبل نهاية اليوم.` });
+    longDoc.push({ li: [`راجع الأدوات ${i} قبل الخروج`, `لا تترك الصف ${i} بدون ري`] });
+  }
+  files.manySections = join(FIXTURES, "many-sections.docx");
+  await writeFile(files.manySections, makeDocx(longDoc, { rtl: true }));
 
   files.arabic = join(FIXTURES, "arabic.docx");
   await writeFile(files.arabic, makeDocx(ARABIC_BLOCKS, { rtl: true }));
@@ -319,4 +345,91 @@ test("11. a PDF page with no text must not renumber the pages after it", async (
   assert.ok(intro, "the page that carries text was read");
   assert.equal(intro.label, "صفحة ٢", "it is page 2 of the file, so it must be labelled page 2");
   assert.equal(conclusion.label, "صفحة ٣", "and the last page is page 3");
+});
+
+test("12. text-less pages at both ends keep the numbering and the canary honest", async () => {
+  const st = await loadFile(session, files.blankEnds);
+  assert.equal(st.err, "", "no error");
+  assert.equal(st.units, 6, "all six pages are units, blank ones included");
+  assert.equal(st.sheets, 14, "all fourteen outputs still render");
+
+  const units = await session.ev("state.units.map(u => ({ n: u.n, label: u.label, title: u.title }))");
+  const overview = units.find((u) => /Overview/.test(u.title));
+  const results = units.find((u) => /Results/.test(u.title));
+  assert.equal(overview.label, "صفحة ٣", "two blank pages before it, so the text page is page 3");
+  assert.equal(results.label, "صفحة ٤", "and the next one is page 4");
+
+  const srcs = await session.ev("state.data.sections.map(s => s.src)");
+  assert.ok(srcs.every((n) => n >= 3), `no section is attributed to a blank page (got ${srcs.join(", ")})`);
+  assert.ok(srcs.includes(3), "the overview section is cited to page 3");
+
+  assert.equal(st.cov.canary, true, "the canary reads the last page that has text");
+  assert.equal(st.cov.lastLabel, "صفحة ٤", "which is page 4, not the two blank pages after it");
+});
+
+test("13. every product is laid out as A4 pages that fit, are numbered, and export page by page", async () => {
+  const st = await loadFile(session, files.manySections);
+  assert.equal(st.err, "", "no error on a 30-section document");
+  assert.equal(st.sheets, 14, "all fourteen outputs still render");
+
+  const info = await session.ev(`(() => {
+    const ids = Object.keys(PAGE_PRODUCTS);
+    const pages = Array.from(document.querySelectorAll('.page'));
+    const bad = [];
+    for (const p of pages) {
+      const b = p.querySelector('.pg-body');
+      // the visible height of each block; margins between blocks are not content
+      let h = 0;
+      for (const k of b.children) h += k.offsetHeight;
+      if (h > b.clientHeight + 2) bad.push(p.querySelector('.pg-prod').textContent + ' ' + h + '>' + b.clientHeight);
+    }
+    const per = ids.map(id => ({ id, pages: document.getElementById(id).querySelectorAll('.page').length }));
+    const heights = Array.from(new Set(pages.map(p => p.offsetHeight)));
+    const shorts = pages.filter(p => p.classList.contains('short')).length;
+    const feet = pages.map(p => p.querySelector('.pg-foot').innerText.replace(/\s+/g, ' ').trim());
+    const headOk = pages.every(p => p.querySelector('.pg-head').innerText.replace(/\s+/g, ' ').trim().length > 5);
+    return { total: pages.length, per, bad, heights, feet, headOk, shorts };
+  })()`);
+
+  assert.ok(info.total >= 14, `every product has at least one page (got ${info.total} pages)`);
+  assert.equal(info.per.every((p) => p.pages >= 1), true, "no product is left without a page");
+  assert.ok(info.per.some((p) => p.pages > 1), "the long products really do spread over several pages");
+  assert.deepEqual(info.bad, [], "no page holds content taller than its body, so nothing is cut");
+  assert.equal(info.heights.every((h) => h <= 1123), true, "no page is taller than an A4 sheet");
+  assert.equal(info.heights.includes(1123), true, "a full page is exactly one A4 sheet");
+  assert.ok(info.shorts > 0, "a page with little on it takes its content height instead of a blank sheet");
+  assert.equal(info.headOk, true, "every page carries its document name and product name");
+
+  // page numbers run 1..N inside each product, in order
+  const numbering = await session.ev(`(() => {
+    const ids = Object.keys(PAGE_PRODUCTS);
+    const bad = [];
+    for (const id of ids) {
+      const pages = Array.from(document.getElementById(id).querySelectorAll('.page'));
+      pages.forEach((p, i) => {
+        const t = p.querySelector('.pg-foot').innerText;
+        if (!new RegExp('صفحة ' + ar(i + 1) + ' من ' + ar(pages.length)).test(t)) bad.push(id + ' p' + (i + 1) + ': ' + t);
+      });
+    }
+    return bad;
+  })()`);
+  assert.deepEqual(numbering, [], "page numbers read «صفحة س من ص» and are correct on every page");
+
+  // the export is one PDF page per page, not one sliced image
+  const exported = await session.ev(`(async () => {
+    const el = document.getElementById('sheet-rep-study');
+    const pages = el.querySelectorAll('.page').length;
+    await ensureLib('html2canvas');
+    const canvases = await capturePages(el);
+    const jsPDF = window.jspdf.jsPDF;
+    const pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    canvases.forEach((c, i) => { if (i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, pw, ph); });
+    return { pages, canvases: canvases.length, pdfPages: pdf.getNumberOfPages(), size: pdf.output('blob').size,
+             a4: [Math.round(pw), Math.round(ph)] };
+  })()`);
+  assert.ok(exported.pages > 1, "the study guide needs more than one page here");
+  assert.equal(exported.canvases, exported.pages, "one canvas per page");
+  assert.equal(exported.pdfPages, exported.pages, "one PDF page per page, no slicing");
+  assert.ok(exported.size > 1000, "the PDF has content");
 });
