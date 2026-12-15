@@ -94,6 +94,24 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .sum-box h4{font-family:var(--nk);font-weight:800;font-size:15px;margin:0 0 8px}
 .sum-box ol,.sum-box ul{margin:0;padding-inline-start:18px}
 .sum-box li{font-size:13.5px;line-height:1.85;margin:0 0 4px}
+.plan{border:1px solid rgba(20,26,45,.10);background:#f7f9ff;border-radius:14px;padding:12px 14px;margin:14px 0 4px}
+.plan-h{font-family:var(--nk);font-weight:800;font-size:14px;color:#1b1710}
+.plan-row{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 7px}
+.plan-d{display:flex;flex-direction:column;align-items:center;min-width:66px;border-radius:10px;padding:6px 9px;background:#fff;border:1px solid rgba(20,26,45,.10)}
+.plan-d b{font-family:var(--nk);font-size:13px;color:#1b1710}
+.plan-d span{font-size:11px;color:#6b6454}
+.plan-d.now{background:#2b4bff;border-color:#2b4bff}
+.plan-d.now b,.plan-d.now span{color:#fff}
+.plan-n{font-size:11.5px;color:#5d5647;line-height:1.7}
+.mem{margin:5px 0 0;font-size:11.5px;color:#6b6454;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.mem b{font-family:var(--nk);font-size:11.5px;color:#8a7a3d}
+.mem .mk{font-family:var(--nk);font-weight:800;color:#1b1710;letter-spacing:.06em}
+.mem i{font-style:normal;color:#8a8375}
+.recall{margin:5px 0 0;font-size:11.5px;line-height:1.7;color:#3a3428;background:#fbfbfd;border:1px dashed rgba(20,26,45,.16);border-radius:9px;padding:6px 9px}
+.recall .rq{color:#1b1710}
+.recall .rv{font:inherit;font-size:11px;font-weight:700;color:#2b4bff;background:none;border:0;cursor:pointer;padding:0 4px;text-decoration:underline}
+.recall .ra{font-weight:800;color:#0a7a3d}
+@media print{.recall .ra{display:inline !important}.recall .rv{display:none}}
 .numstrip{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .num{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fffdf7;min-width:120px}
 .num b{display:block;font-family:var(--nk);font-size:19px;color:var(--gold)}
@@ -156,6 +174,26 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
   .row>*{flex:1 1 100%}
   .scroller{padding:6px}
 }
+/* ---- mobile reading mode: one column, no A4 frame, real text size ---- */
+body.read-mode .scroller{padding:6px}
+body.read-mode .sheet{width:auto !important;transform:none !important;margin-bottom:0 !important;box-shadow:none !important;border-radius:14px}
+body.read-mode .sheet.paginated{width:auto !important}
+body.read-mode .page{width:auto !important;height:auto !important;min-height:0 !important;padding:16px 15px 18px !important;margin:0 0 10px !important;border-radius:14px;box-shadow:0 2px 10px rgba(20,26,45,.06)}
+body.read-mode .pg-body{overflow:visible !important}
+body.read-mode .sheet-in{padding:16px 15px 18px !important}
+body.read-mode .sum-h{flex-wrap:wrap;gap:8px}
+body.read-mode .sum-h .t{font-size:22px;line-height:1.5}
+body.read-mode .sum-h .s{font-size:13.5px}
+body.read-mode .sum-lead{font-size:14.5px !important;line-height:2}
+body.read-mode .sec-list>li.sec,body.read-mode .sec-list>li.sec>b{font-size:15px;line-height:1.95}
+body.read-mode .sec-list>li.sec ul li{font-size:14px;line-height:1.95}
+body.read-mode .sum-cap{font-size:15px}
+body.read-mode .sum-list li{font-size:14px;line-height:1.9}
+body.read-mode .mem{font-size:13px}
+body.read-mode .recall{font-size:13.5px}
+body.read-mode .recall .rv{font-size:13px}
+body.read-mode .plan-d b{font-size:14px}
+body.read-mode .plan-d span,body.read-mode .plan-n{font-size:12px}
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}
@@ -1940,14 +1978,97 @@ function axesOf(d, max){
   return out;
 }
 
+
+/* ---------- learning science: memory hook + recall question per section ---------- */
+var SUM_STOP = ('في من على عن الى إلى مع هذا هذه ذلك التي الذي التى و ثم او أو كل بعد قبل بين حتى عند لكن كما حيث هو هي هم ما لا لم لن قد كان كانت يكون تكون اكثر أكثر اقل أقل جدا أيضًا أيضا غير سوى نحو خلال ضد حول دون بدون مثل الان الآن').split(' ');
+function sumStopSet(){
+  var o = {};
+  for (var i = 0; i < SUM_STOP.length; i++) o[SUM_STOP[i]] = 1;
+  return o;
+}
+var SUM_STOPS = sumStopSet();
+function sumWords(sec){
+  var txt = (sec.points || []).map(function(p){ return typeof p === 'string' ? p : ((p && p.text) || ''); }).join(' ');
+  txt = (sec.title || '') + ' ' + txt;
+  return txt.split(/[^\u0621-\u064Aa-zA-Z0-9\u0660-\u0669]+/).filter(Boolean);
+}
+/* the words a section is actually about: longest distinct words, minus stopwords */
+function sumKeyTerms(sec, n){
+  var title = (sec.title || '').split(/[^\u0621-\u064Aa-zA-Z0-9\u0660-\u0669]+/).filter(Boolean);
+  var inTitle = {};
+  title.forEach(function(w){ inTitle[w.replace(/^(وال|بال|كال|فال|لل|ال)/, '')] = 1; });
+  var seen = {}, out = [];
+  sumWords(sec).forEach(function(w){
+    var k = w.replace(/^(وال|بال|كال|فال|لل|ال)/, '');
+    if (k.length < 4 || k.length > 12 || SUM_STOPS[k] || SUM_STOPS[w] || seen[k]) return;
+    seen[k] = 1; out.push(k);
+  });
+  /* words the section is titled by first, then the longest remaining */
+  out.sort(function(a, b){
+    var ta = inTitle[a] ? 1 : 0, tb = inTitle[b] ? 1 : 0;
+    if (ta !== tb) return tb - ta;
+    return b.length - a.length;
+  });
+  return out.slice(0, n || 3);
+}
+function sumMnemonic(sec){
+  var t = sumKeyTerms(sec, 3);
+  if (t.length < 2) return '';
+  return '<div class="mem"><b>كلمات المفتاح</b><span class="mk">' + esc(t.join(' · ')) + '</span></div>';
+}
+/* a recall question built from a real point: blank the number, else the key term */
+function sumRecall(sec, id){
+  var pts = (sec.points || []).map(function(p){ return typeof p === 'string' ? p : ((p && p.text) || ''); }).filter(Boolean);
+  var num = /[\u0660-\u0669]?\d[\d.,\u0660-\u0669]*/;
+  var numWord = /(أسبوعين|أسبوع|شهرين|شهر|يومين|سنتين|سنوات|عامين|ثلاثة|أربعة|خمسة|ستة|سبعة|ثمانية|تسعة|عشرة|مئة|ألف|نصف|ربع)/;
+  var pick = null, ans = '';
+  for (var i = 0; i < pts.length && !pick; i++){
+    var m = pts[i].match(num);
+    if (m && m[0].length <= 12){ pick = pts[i]; ans = m[0]; }
+  }
+  for (var i2 = 0; i2 < pts.length && !pick; i2++){
+    var m2 = pts[i2].match(numWord);
+    if (m2){ pick = pts[i2]; ans = m2[0]; }
+  }
+  if (!pick){
+    var terms = sumKeyTerms(sec, 2);
+    for (var j = 0; j < pts.length && !pick; j++){
+      for (var t2 = 0; t2 < terms.length; t2++){
+        if (terms[t2].length >= 5 && pts[j].indexOf(terms[t2]) > -1){ pick = pts[j]; ans = terms[t2]; break; }
+      }
+    }
+  }
+  if (!pick || !ans) return '';
+  var at = pick.indexOf(ans);
+  var q = esc(pick.slice(0, at)) + '<u>______</u>' + esc(pick.slice(at + ans.length));
+  return '<div class="recall"><span class="rq">اسأل نفسك: ' + q + '</span>' +
+    '<button type="button" class="rv" data-rv="' + id + '">اكشف</button>' +
+    '<span class="ra" data-ra="' + id + '" hidden>' + esc(ans) + '</span></div>';
+}
+/* spaced repetition: five review dates counted from today */
+function sumPlan(){
+  var days = [0, 1, 3, 7, 21];
+  var mon = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var base = new Date();
+  var cells = days.map(function(d, i){
+    var dt = new Date(base.getTime() + d * 86400000);
+    var lab = d === 0 ? 'النهارده' : ('بعد ' + ar(d) + (d === 1 ? ' يوم' : d === 3 ? ' أيام' : d <= 10 ? ' أيام' : ' يوم'));
+    return '<div class="plan-d' + (i === 0 ? ' now' : '') + '"><b>' + lab + '</b><span>' + ar(dt.getDate()) + ' ' + mon[dt.getMonth()] + '</span></div>';
+  }).join('');
+  return '<div class="plan"><div class="plan-h">خطة التثبيت — راجع في الأيام دي</div>' +
+    '<div class="plan-row">' + cells + '</div>' +
+    '<div class="plan-n">كل مراجعة ٥ دقايق: غطّي النقط، جاوب سؤال الاستدعاء اللي تحت كل قسم من غير ما تبص، وبعدين اكشف.</div></div>';
+}
+
 function renderSummary(d, cov, kind){
-  var secs = (d.sections || []).map(function(s){
+  var secs = (d.sections || []).map(function(s, si){
     var pts = (s.points || []).map(function(p){
       var t = typeof p === 'string' ? p : ((p && p.text) || '');
       return t ? '<li>' + esc(t) + '</li>' : '';
     }).join('');
     return '<li class="sec"><b>' + esc(s.title).slice(0, 130) + chip(s.src, kind) + '</b>' +
-      (pts ? '<ul>' + pts + '</ul>' : '') + '</li>';
+      (pts ? '<ul>' + pts + '</ul>' : '') +
+      sumMnemonic(s) + sumRecall(s, 'r' + si) + '</li>';
   }).join('');
   var rules = rulesOf(d).map(function(r){
     return '<li>' + esc(r.text).slice(0, 200) + chip(r.src, kind) + '</li>';
@@ -1969,6 +2090,7 @@ function renderSummary(d, cov, kind){
     '<div class="sum-h"><div><div class="eyebrow">ملخص منظم</div><div class="t">' + esc(d.title).slice(0, 90) + '</div>' +
     '<div class="s">' + esc(d.subtitle || '') + '</div></div><div class="mark">' + (d.source === 'ai' ? 'نموذج' : 'محلي') + '</div></div>' +
     '<p class="sum-lead">' + esc(d.lead) + '</p>' +
+    sumPlan() +
     '<div class="sum-cap">أقسام الملف — ' + ar(nSec) + ' قسم · ' + ar(nPts) + ' نقطة' +
       (cov ? ' · بيغطي ' + ar(cov.citedUnits || 0) + ' من ' + ar(cov.units) + ' وحدة' : '') + '</div>' +
     '<ol class="sec-list">' + secs + '</ol>' +
@@ -2437,7 +2559,30 @@ function nbSetTab(id){
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e){}
 }
 
+/* recall questions: tap to reveal the answer you were asked to recall */
+document.addEventListener('click', function(e){
+  var t = e.target;
+  var b = t && t.closest ? t.closest('[data-rv]') : null;
+  if (!b) return;
+  var id = b.getAttribute('data-rv');
+  var ra = document.querySelector('[data-ra="' + id + '"]');
+  if (!ra) return;
+  var open = !ra.hasAttribute('hidden');
+  if (open) ra.setAttribute('hidden', ''); else ra.removeAttribute('hidden');
+  b.textContent = open ? 'اكشف' : 'اخفي';
+});
+
 function fitSheets(){
+  /* below 700px an A4 page scaled to fit leaves ~7px text; switch to a one-column
+     reading layout instead of shrinking the page (approved 2026-12-15). */
+  var mobile = window.innerWidth <= 700;
+  document.body.classList.toggle('read-mode', mobile);
+  if (mobile){
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function(el){
+      el.style.transform = 'none'; el.style.marginBottom = '0';
+    });
+    return;
+  }
   var w = document.querySelector('.scroller');
   var avail = (w ? w.clientWidth : window.innerWidth) - 20;
   var scale = Math.min(1, avail / 900);
