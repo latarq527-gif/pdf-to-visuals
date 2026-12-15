@@ -1160,10 +1160,26 @@ function nbSubstantive(text, max, minLen){
   return out;
 }
 
-/* A summary that repeats the whole document is not a summary. The budget is
-   stated here and shown in the sheet: every section keeps its own points, and
-   the whole thing stops at SUMMARY_BUDGET points, taken in document order. */
+/* A summary that repeats the whole document is not a summary, and one that drops
+   the tail of the file is a lie. So the budget is a ceiling on how many points
+   survive, and when it is hit the points that go are the weakest ones — short
+   fragments, restatements of a point already kept, and late sections with
+   nothing new — not simply the last pages. */
 var SUMMARY_BUDGET = 240;
+
+function nbPointScore(text, secIdx, secCount, kept){
+  var t = String(text || '');
+  var sc = 0;
+  sc += Math.min(1, Math.max(0, (t.length - 18) / 140)) * 2.2;   /* substance */
+  if (t.length > 260) sc -= 0.8;
+  sc += (1 - secIdx / Math.max(1, secCount)) * 0.3;              /* a nudge, not a rule */
+  if (/[0-9\u0660-\u0669]/.test(t)) sc += 0.7;                   /* a figure is a fact */
+  if (/^(لا |يجب|لازم|ممنوع|تأكد|احرص)/.test(t)) sc += 0.5;       /* a rule */
+  for (var i = 0; i < kept.length; i++){
+    if (nbSimilar(kept[i], t) > 0.62){ sc -= 2.5; break; }        /* a restatement */
+  }
+  return sc;
+}
 
 function localStructure(doc){
   var sections = [], seenTitles = {}, covered = {}, used = {};
@@ -1239,15 +1255,42 @@ function localStructure(doc){
       });
   }
 
-  /* the budget is spent in document order, so a long file loses its tail only
-     after every earlier section has had its say */
-  var spent = 0;
-  sections.forEach(function(sec){
-    if (spent >= SUMMARY_BUDGET){ sec.points = []; return; }
-    var room = SUMMARY_BUDGET - spent;
-    if (sec.points.length > room) sec.points = sec.points.slice(0, room);
-    spent += sec.points.length;
+  /* keep the strongest points, then put them back in reading order */
+  var budget = Math.min(400, Math.max(SUMMARY_BUDGET, doc.units.length * 2));
+  var all = [];
+  sections.forEach(function(sec, si){
+    (sec.points || []).forEach(function(x, pi){ all.push({ sec: si, pi: pi, text: x }); });
   });
+  if (all.length > budget){
+    var keep = {}, used = 0, keptText = [];
+    /* first every section keeps its single strongest point, so no part of the
+       file goes missing — then the rest of the budget goes to the strongest
+       points anywhere, and a restatement loses to something new */
+    sections.forEach(function(sec, si){
+      if (!sec.points.length || used >= budget) return;
+      var best = -1, bs = -1e9;
+      sec.points.forEach(function(x, pi){
+        var sc = nbPointScore(x, si, sections.length, []);
+        if (sc > bs){ bs = sc; best = pi; }
+      });
+      if (best >= 0){ keep[si + ':' + best] = 1; used++; keptText.push(sec.points[best]); }
+    });
+    var rest = [];
+    all.forEach(function(it){
+      if (keep[it.sec + ':' + it.pi]) return;
+      it.score = nbPointScore(it.text, it.sec, sections.length, keptText);
+      rest.push(it);
+    });
+    rest.sort(function(a, b){ return b.score - a.score; });
+    for (var ri = 0; ri < rest.length && used < budget; ri++){
+      if (rest[ri].score < 0.4) continue;
+      keep[rest[ri].sec + ':' + rest[ri].pi] = 1; used++;
+      keptText.push(rest[ri].text);
+    }
+    sections.forEach(function(sec, si){
+      sec.points = (sec.points || []).filter(function(x, pi){ return keep[si + ':' + pi]; });
+    });
+  }
 
   var rules = [], warnings = [], steps = [];
   doc.units.forEach(function(u){
