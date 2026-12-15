@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>نوطة — من ملف لمخرجات تفهمها</title>
+<title>Leap — من ملف لمخرجات تفهمها</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800;900&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -363,7 +363,7 @@ a{color:var(--brand)}
 .rail-top{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}
 .rail-brand{font-family:var(--nk);font-weight:900;font-size:19px;color:var(--ink)}
 .rail-add{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;font-size:19px;line-height:1;padding:0}
-.rail-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.rail-list{flex:1;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .rail-empty{font-size:12.5px;color:var(--ink-3);padding:10px 6px;line-height:1.8}
 .rail-item{display:flex;gap:8px;align-items:flex-start;text-align:start;width:100%;background:transparent;border:1px solid transparent;
   border-radius:10px;padding:9px 10px;cursor:pointer;color:var(--ink)}
@@ -487,13 +487,53 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
     border:1px solid var(--line-2);background:#fff;color:var(--ink);margin-inline-end:8px;vertical-align:middle}
   .gal{grid-template-columns:repeat(2,1fr)}
 }
+
+/* ============================================================
+   Leap — a rising path, one quiet colour, motion you feel once.
+   ============================================================ */
+.logo{width:1.05em;height:1.05em;vertical-align:-.16em;margin-inline-end:7px;color:var(--ink)}
+.rail-brand{display:inline-flex;align-items:center;font-family:var(--nk);letter-spacing:.01em}
+h1{display:flex;align-items:center}
+
+/* the header carries the only gradient: a hint of lift, nothing more */
+header.noprint{background:linear-gradient(180deg,#eef1ff 0%,rgba(238,241,255,0) 92%);
+  border-radius:16px;padding:14px 16px 18px;margin:0 0 8px}
+
+/* the path: numbered steps joined by a thin rising line */
+.tabs{position:sticky;top:0;z-index:30;gap:4px;padding:8px 2px 10px;background:var(--bg);box-shadow:0 10px 14px -12px rgba(20,26,45,.35)}
+.tabs:before{content:'';position:absolute;left:8px;right:8px;top:24px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line-2) 12%,var(--line-2) 88%,transparent);z-index:0}
+.tab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;
+  transition:transform .24s cubic-bezier(.2,.9,.3,1.25),background .2s,border-color .2s,color .2s}
+.tab-n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;
+  background:#f0eee8;color:var(--ink-3);font-size:10.5px;font-weight:700;font-family:var(--nk);transition:background .2s,color .2s}
+.tab.on .tab-n{background:rgba(255,255,255,.25);color:#fff}
+.tab.on{transform:translateY(-3px);box-shadow:0 6px 14px rgba(61,90,254,.18)}
+.tab:hover{transform:translateY(-1px)}
+
+/* each block arrives from a little below and settles — once */
+@keyframes leapIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#out > .stage,#sheet-sum,#sheet-audio,#sheet-ask{scroll-margin-top:76px}
+#out > .stage{animation:leapIn .28s cubic-bezier(.2,.8,.25,1.08) both}
+#out > .stage:nth-child(2){animation-delay:.03s}
+.rail-item{transition:background .2s,border-color .2s,transform .2s}
+.rail-item:hover{transform:translateX(-2px)}
+.rail-item.on{transform:translateX(-2px)}
+button.primary{transition:transform .18s cubic-bezier(.2,.9,.3,1.3),background .2s}
+button.primary:active{transform:scale(.975)}
+.panel{animation:leapIn .3s cubic-bezier(.2,.8,.25,1.08) both}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+  .tab.on{transform:none}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="rail noprint" id="rail">
     <div class="rail-top">
-      <span class="rail-brand">نوطة</span>
+      <span class="rail-brand"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M10 7v18h13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 17.5c7.5-.4 11-4.6 12.6-10.2" fill="none" stroke="var(--brand)" stroke-width="2.6" stroke-linecap="round"/><circle cx="24.4" cy="6.6" r="2.1" fill="var(--brand)"/></svg>Leap</span>
       <button class="rail-add" id="railAdd" type="button" title="أضف ملف">+</button>
     </div>
     <div class="rail-list" id="railSources">
@@ -507,8 +547,8 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
   <div class="main">
   <header class="noprint">
     <button class="rail-toggle noprint" id="railToggle" type="button" aria-label="الملفات">☰</button>
-    <h1>نوطة</h1>
-    <p class="lead">دفترك من الملف: ملخص، فلاش كاردز، خريطة ذهنية، وملخص صوتي — والنص بيتقرأ جوه المتصفح نفسه. ومعاهم ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.</p>
+    <h1><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M10 7v18h13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 17.5c7.5-.4 11-4.6 12.6-10.2" fill="none" stroke="var(--brand)" stroke-width="2.6" stroke-linecap="round"/><circle cx="24.4" cy="6.6" r="2.1" fill="var(--brand)"/></svg>Leap</h1>
+    <p class="lead">قفزة من الملف للي تفهمه: ملخص، فلاش كاردز، خريطة ذهنية، وملخص صوتي — والنص بيتقرأ جوه المتصفح نفسه. ومعاهم ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.</p>
   </header>
 
   <section class="panel noprint" id="keyPanel">
@@ -577,7 +617,7 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
     </div>
   </section>
 
-  <nav class="tabs noprint" id="tabs" aria-label="مخرجات نوطة"></nav>
+  <nav class="tabs noprint" id="tabs" aria-label="مسار Leap"></nav>
   <main id="out" class="stage"></main>
   </div>
 </div>
@@ -2375,8 +2415,9 @@ function nbTabsRender(){
   var bar = $('tabs');
   if (!bar) return;
   var active = state.tab || 'sum';
-  bar.innerHTML = NB_TABS.map(function(t){
-    return '<button type="button" class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '">' + t.name + '</button>';
+  bar.innerHTML = NB_TABS.map(function(t, i){
+    return '<button type="button" class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '">' +
+      '<span class="tab-n">' + ar(i + 1) + '</span>' + t.name + '</button>';
   }).join('');
 }
 
