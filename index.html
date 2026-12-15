@@ -530,6 +530,9 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .hint-in{color:var(--ink-3)}
 
 /* slides */
+.slide-in.has-img{display:grid;grid-template-columns:1.25fr .85fr;gap:18px;align-items:start}
+.slide-img{border-radius:10px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.14);max-height:330px}
+.slide-img img{display:block;width:100%;height:auto}
 .slide{box-shadow:0 1px 4px rgba(20,20,20,.10)}
 
 /* video */
@@ -866,6 +869,7 @@ function extractPdf(buf, onUnit){
     try { lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } catch(e){}
     return lib.getDocument({ data: buf, isEvalSupported:false }).promise.then(function(pdf){
       if (!pdf || !pdf.numPages) throw new Error('الملف مفتوح لكن عدد صفحاته صفر.');
+      state.pdfDoc = pdf;
       var units = [], chain = Promise.resolve();
       for (var i = 1; i <= pdf.numPages; i++){
         (function(n){
@@ -3739,6 +3743,44 @@ function nbAudioRender(){
     '<div class="audio-lines">' + lines + '</div>';
 }
 
+/* ---------- slide images: the page the claim came from, drawn from the file ---------- */
+function nbSrcPage(src){
+  var m = String(src == null ? '' : src).match(/[\u0660-\u0669\d]+/);
+  if (!m) return 0;
+  var d = m[0].replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); });
+  var n = parseInt(d, 10);
+  return n > 0 ? n : 0;
+}
+function nbPageImage(n){
+  if (!state.pdfDoc || !n) return Promise.resolve('');
+  state.thumbs = state.thumbs || {};
+  if (state.thumbs[n]) return Promise.resolve(state.thumbs[n]);
+  return state.pdfDoc.getPage(n).then(function(page){
+    var vp = page.getViewport({ scale: 1 });
+    var scale = Math.min(1.4, 760 / vp.width);
+    var v = page.getViewport({ scale: scale });
+    var c = document.createElement('canvas');
+    c.width = Math.round(v.width); c.height = Math.round(v.height);
+    return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function(){
+      var url = c.toDataURL('image/jpeg', 0.82);
+      state.thumbs[n] = url;
+      return url;
+    });
+  }).catch(function(){ return ''; });
+}
+function nbFillSlideImgs(){
+  var box = document.getElementById('nb-slides');
+  if (!box) return;
+  Array.prototype.forEach.call(box.querySelectorAll('.slide-img[data-page]'), function(el){
+    if (el.getAttribute('data-done')) return;
+    el.setAttribute('data-done', '1');
+    nbPageImage(+el.getAttribute('data-page')).then(function(url){
+      if (url) el.innerHTML = '<img alt="" src="' + url + '">';
+      else el.remove();
+    });
+  });
+}
+
 /* ---------- video summary: slides drawn to a canvas, recorded in the page ---------- */
 var NB_VIDEO_SEC = 4.5;
 
@@ -3914,6 +3956,7 @@ function nbBuildSlides(doc, d, corpus){
     if (seenSlides[key]) return;
     seenSlides[key] = 1;
     slides.push({ kind:'section', kicker: nbClip(s.title, 40), title: s.title,
+      page: nbSrcPage((s.points[0] || {}).src),
       bullets: s.points.slice(0, 4).map(function(p){ return { text: nbClip(p.text, 130), src: p.src }; }) });
   });
   if (nums.length) slides.push({ kind:'stats', kicker:'أرقام من الملف', title:'أرقام أساسية', bullets: nums.slice(0, 5).map(function(n){ return { text: n.value + (n.unit ? ' ' + n.unit : '') + ' — ' + nbClip(n.label, 80), src: n.src }; }) });
@@ -3931,11 +3974,14 @@ function nbSlideHtml(s, cls){
   if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + tint(theme, 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
   if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + tint(theme, 0.26) + ' 0%,#101610 70%)';
   return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '" style="' + style + '">' +
-    '<div class="slide-in">' +
-      (s.kicker ? '<div class="slide-kicker">' + esc(nbClip(s.kicker, 60)) + '</div>' : '') +
-      '<h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
-      (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
-      (bullets ? '<ul>' + bullets + '</ul>' : '') +
+    '<div class="slide-in' + (s.page ? ' has-img' : '') + '">' +
+      '<div class="slide-txt">' +
+        (s.kicker ? '<div class="slide-kicker">' + esc(nbClip(s.kicker, 60)) + '</div>' : '') +
+        '<h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
+        (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
+        (bullets ? '<ul>' + bullets + '</ul>' : '') +
+      '</div>' +
+      (s.page ? '<div class="slide-img" data-page="' + s.page + '"></div>' : '') +
     '</div>' +
     '<div class="slide-foot">' + esc(nbClip(state.name, 40)) + '</div>' +
     '<div class="slide-no">' + ar((s.id || 0) + 1) + ' / ' + ar((state.nb && state.nb.slides ? state.nb.slides.length : 0)) + '</div>' +
@@ -3957,6 +4003,7 @@ function nbSlidesRender(){
       '<button class="ghost sm" data-nb="slide-pdf">تنزيل PDF</button></div></div>' +
     '<div class="slide-outline">' + outline + '</div>' +
     '<div class="slide-grid">' + chosen.map(function(s){ return nbSlideHtml(s); }).join('') + '</div>';
+  nbFillSlideImgs();
 }
 
 /* ---------- wiring for the new outputs ---------- */
