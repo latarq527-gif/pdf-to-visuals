@@ -4998,7 +4998,7 @@ function nbSlideHtml(s, cls){
     return '<li>' + esc(b.text) + (b.src ? '<span class="src">' + esc(shortUnit(state.kind, b.src)) + '</span>' : '') + '</li>';
   }).join('');
   var style = '--acc:' + theme + ';background:linear-gradient(140deg,#0f1410 0%,' + mixHex(theme, '#0f1410', 0.16) + ' 48%,#0b0f0c 100%)';
-  if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + mixHex(theme, '#0d120e', 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
+  if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(ellipse at 80% 10%,' + mixHex(theme, '#0d120e', 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
   if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + mixHex(theme, '#101610', 0.26) + ' 0%,#101610 70%)';
   return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '" style="' + style + '">' +
     '<div class="slide-in' + ((s.page || s.web) ? ' has-img' : '') + '">' +
@@ -5870,10 +5870,45 @@ function nbBuildAll(doc, d){
 }
 
 /* ================= exports ================= */
+function nbShown(node){
+  /* an element inside a closed tab (or a display:none wrapper) has no box at all:
+     html2canvas then divides by a zero size and dies inside a gradient, and jsPDF
+     gets a NaN height. Park a copy of the ancestors' display so the capture has
+     something real to draw, then put everything back. */
+  var rest = [], p = node;
+  while (p && p !== document.body && p.nodeType === 1){
+    if (getComputedStyle(p).display === 'none'){
+      rest.push([p, p.style.display]);
+      p.style.display = p.tagName === 'SECTION' ? 'block' : 'block';
+    }
+    p = p.parentElement;
+  }
+  return function undo(){ rest.forEach(function(x){ x[0].style.display = x[1]; }); };
+}
+function nbEnsureVisible(el){
+  var stage = el.closest ? el.closest('.stage') : null;
+  if (!stage) return Promise.resolve();
+  if (!stage.classList.contains('tab-hidden')) return Promise.resolve();
+  var id = stage.getAttribute('data-p');
+  for (var i = 0; i < NB_TABS.length; i++){
+    if (NB_TABS[i].blocks.indexOf(id) > -1){ nbSetTab(NB_TABS[i].id); break; }
+  }
+  return new Promise(function(r){
+    if (typeof requestAnimationFrame !== 'function'){ setTimeout(r, 60); return; }
+    requestAnimationFrame(function(){ requestAnimationFrame(r); });
+  });
+}
 function capture(el, width){
   var w = width || 900;
+  var undo = nbShown(el);
+  var h = el.offsetHeight || 1123;
+  var html = el.offsetWidth || 0;
+  var box = html ? w : w;
   return html2canvas(el, { scale:2, backgroundColor:null, useCORS:true, logging:false,
-    windowWidth:w, width:w, height:el.offsetHeight });
+    windowWidth:box, width:box, height:h }).then(function(c){
+    undo();
+    return c;
+  }, function(e){ undo(); throw e; });
 }
 /* every product is exported page by page: the same A4 sheets the screen shows */
 function sheetPages(el){
@@ -5902,7 +5937,7 @@ function doPng(target, label){
   el.style.transform = 'none';
   /* the export library can fail to load from the first CDN: retry it rather
      than dying with "html2canvas is not defined" on the reader's first click */
-  ensureLib('html2canvas').then(function(){ return capturePages(el); }).then(function(canvases){
+  nbEnsureVisible(el).then(function(){ return ensureLib('html2canvas'); }).then(function(){ return capturePages(el); }).then(function(canvases){
     el.style.transform = prev;
     canvases.forEach(function(c, i){
       setTimeout(function(){
@@ -5918,19 +5953,24 @@ function doPdf(target, label){
   if (!el){ showErr('مفيش صفحة اسمها ' + label + '.'); return; }
   var prev = el.style.transform;
   el.style.transform = 'none';
-  ensureLib('html2canvas').then(function(){ return ensureLib('jspdf'); }).then(function(){ return capturePages(el); }).then(function(canvases){
+  nbEnsureVisible(el).then(function(){ return ensureLib('html2canvas'); }).then(function(){ return ensureLib('jspdf'); }).then(function(){ return capturePages(el); }).then(function(canvases){
     el.style.transform = prev;
     var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!jsPDF) throw new Error('مكتبة jsPDF مش محمّلة.');
     var pdf = new jsPDF({ unit:'pt', format:'a4', compress:true });
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    var drawn = 0;
     canvases.forEach(function(c, i){
-      if (i) pdf.addPage();
+      if (!c || !c.width || !c.height) return;
+      if (drawn) pdf.addPage();
       /* a full page fills the sheet; a short page keeps its own height and the
          rest of the sheet stays white, so nothing is stretched */
       var h = Math.min(ph, pw * (c.height / c.width));
+      if (!isFinite(h) || h <= 0) h = ph;
       pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, h);
+      drawn++;
     });
+    if (!drawn) throw new Error('مفيش صفحة اتقدرت تترسم — جرّب تفتح التاب بتاعها وبعدين نزّل.');
     pdf.save('malaff-' + label + '.pdf');
   }).catch(function(e){ showErr('فشل توليد الـPDF: ' + msgOf(e)); el.style.transform = prev; });
 }

@@ -1,6 +1,6 @@
 # PDF to Visuals
 
-**Turn a PDF, a Word document or a PowerPoint deck into fourteen outputs, entirely inside the browser: visuals, sourced reports, study aids, a slide deck, an audio script and a data table.**
+**Turn a PDF, a Word document or a PowerPoint deck into ten outputs, entirely inside the browser: visuals, sourced reports, study aids, a slide deck, an audio script and a data table.**
 
 No server, no upload, no build step, no account. One HTML file. Built Arabic-first: right-to-left layout, Arabic-Indic numerals and proper Arabic typography by default, with English documents handled too.
 
@@ -15,13 +15,9 @@ No server, no upload, no build step, no account. One HTML file. Built Arabic-fir
 | Infographic | Headline numbers, comparison bars, the working steps, the hard rules, warnings | PNG, PDF |
 | One-pager | A printable sheet: title, one quote, four blocks, numbers strip | PNG, PDF, print |
 | Numbers & comparisons | Every number found in the document, with its context and where it came from | PNG, PDF |
-| Full outline | Every heading in the document with its page/slide | PNG, PDF |
-| Timeline | Dates found in the document, in order | PNG, PDF |
-| Quotes | Verbatim sentences from the document, each with its page/slide | PNG, PDF |
 | Briefing report | Overview, key points, figures, rules, and what the document ends with — every line cited | PNG, PDF, Markdown |
 | Study guide | Objectives, concepts, per-section points, figures to memorise, practice questions | PNG, PDF, Markdown |
 | FAQ | Question/answer pairs built from the sections, figures and dates, answers cited | PNG, PDF, Markdown |
-| Post | A short readable article: intro, one section per part of the document, figures, close | PNG, PDF, Markdown |
 | Flashcards | An interactive deck: flip, "got it"/"missed it", shuffle, missed-only practice, progress | CSV |
 | Quiz | Multiple choice with a hint, the answer explained and its source, score, retake | CSV |
 | Slide deck | 16:9 slides from the sections, pick which slides to include, present mode | PDF |
@@ -51,7 +47,7 @@ Or run it yourself: download `index.html` and open it in any modern browser. Tha
 
 ### Steps
 
-1. Drop a PDF, `.docx` or `.pptx`. The text is extracted in the page and all fourteen outputs are rendered immediately, with no key and nothing sent off the page.
+1. Drop a PDF, `.docx` or `.pptx`. The text is extracted in the page and all ten outputs are rendered immediately, with no key and nothing sent off the page.
 2. Optional: paste a Gemini API key (free tier) and press generate for a model-written structure. The key is stored in your browser's `localStorage` and goes only to the provider you picked.
 3. Every sheet downloads as PNG or PDF.
 
@@ -82,7 +78,7 @@ Long documents used to be cut at the first 26,000 characters. Now:
 ## Limitations
 
 - **Text documents only.** Scanned pages need OCR first; the page says so instead of pretending to summarise.
-- **Model output needs a human read.** Numbers, dates, quotes and the outline are taken from the document text itself, but the section structure and rules come from the model and should be checked. Model lines that cannot be found verbatim in the document are shown as unsupported instead of being given a page.
+- **Model output needs a human read.** Numbers, dates and quotes are taken from the document text itself, but the section structure and rules come from the model and should be checked. Model lines that cannot be found verbatim in the document are shown as unsupported instead of being given a page.
 - **The audio is a script, not studio audio.** Playback uses the browser's speech synthesis; there are no generated studio voices.
 - **Not covered:** video overviews, chat over the document, and web/YouTube sources. Mind maps are printable, not pan-and-zoom canvases.
 - **First run needs internet.** Fonts and the libraries (pdf.js, mammoth, JSZip, html2canvas, jsPDF) load from a CDN, with a fallback CDN per library.
