@@ -51,7 +51,7 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .ok{color:#a8d99a;font-size:13px;margin:8px 0 0}
 .hidden{display:none !important}
 .stage{margin:18px 0 0}
-.stage h3{font-family:var(--nk);font-weight:800;font-size:clamp(14px,4vw,17px);margin:0 0 8px;color:#f2ecdd}
+.stage>h3{font-family:var(--nk);font-weight:800;font-size:clamp(14px,4vw,17px);margin:0 0 8px;color:#f2ecdd}
 .scroller{overflow:auto;background:#0a0c0a;border:1px solid #232b23;border-radius:14px;padding:10px;-webkit-overflow-scrolling:touch}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
 /* ---- shared sheet geometry: 900px wide, captured at 2x ---- */
@@ -488,7 +488,7 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .tab:hover{background:var(--surface-2);color:var(--ink)}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .stage.tab-hidden{display:none !important}
-.stage h3{color:var(--ink);font-size:14.5px;font-weight:700;margin:22px 0 8px}
+.stage>h3{color:var(--ink);font-size:14.5px;font-weight:700;margin:22px 0 8px}
 .scroller{background:#eeebe4;border:1px solid var(--line);border-radius:14px}
 .nbx{background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .nbx-title{color:var(--ink)}
@@ -537,6 +537,11 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .slide-in.has-img{display:grid;grid-template-columns:1.25fr .85fr;gap:18px;align-items:start}
 .slide-img{border-radius:10px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.14);max-height:330px}
 .slide-img img{display:block;width:100%;height:auto}
+.slide-web{margin:12px 0 0;display:flex;gap:10px;align-items:flex-start}
+.slide-web img{width:150px;height:auto;border-radius:8px;border:1px solid rgba(255,255,255,.16);display:block;flex:0 0 auto}
+.slide-credit{font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.78);max-width:290px}
+.slide-credit b{color:rgba(255,255,255,.92);font-weight:700}
+.slide-credit a{color:rgba(255,255,255,.82);text-decoration:underline}
 .slide{box-shadow:0 1px 4px rgba(20,20,20,.10)}
 
 /* video */
@@ -3941,6 +3946,17 @@ function nbVideoStop(){
 /* ---------- slide deck ---------- */
 var SLIDE_THEMES = ['#c9a227', '#7fb069', '#d98e5f', '#6fa8c9', '#c98fb0', '#9d8ec9', '#e0b34a', '#5fbfa8'];
 
+function mixHex(hex, base, t){
+  var p = function(h){ var n = parseInt(String(h).replace('#',''), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  var a = p(hex), b = p(base);
+  var out = '#';
+  for (var i = 0; i < 3; i++){
+    var v = Math.round(a[i] * t + b[i] * (1 - t)).toString(16);
+    out += v.length === 1 ? '0' + v : v;
+  }
+  return out;
+}
+
 function tint(hex, a){
   var n = parseInt(String(hex).replace('#', ''), 16);
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
@@ -3953,14 +3969,16 @@ function nbBuildSlides(doc, d, corpus){
   var seenSlides = {};
   var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
   var slides = [];
-  slides.push({ kind:'title', title: d.title || 'الملف', sub: ar(doc.units.length) + ' وحدة · ' + ar(doc.chars) + ' حرف' });
+  slides.push({ kind:'title', title: d.title || 'الملف', sub: ar(doc.units.length) + ' وحدة · ' + ar(doc.chars) + ' حرف', web: nbSlideTerms(d.title) });
   if (secs.length) slides.push({ kind:'list', title:'الخطة', bullets: secs.slice(0, 7).map(function(s){ return { text: nbClip(s.title, 70), src: s.points[0].src }; }) });
   secs.slice(0, 10).forEach(function(s){
     var key = normKey(s.title + '|' + s.points.map(function(p){ return nbClip(p.text, 40); }).join('|'));
     if (seenSlides[key]) return;
     seenSlides[key] = 1;
-    slides.push({ kind:'section', kicker: nbClip(s.title, 40), title: s.title,
+    var splitTitle = nbSplitTitle(s.title);
+    slides.push({ kind:'section', kicker: splitTitle.kicker, title: splitTitle.title,
       page: nbSrcPage((s.points[0] || {}).src),
+      web: nbSlideTerms(s.title),
       bullets: s.points.slice(0, 4).map(function(p){ return { text: nbClip(p.text, 130), src: p.src }; }) });
   });
   if (nums.length) slides.push({ kind:'stats', kicker:'أرقام من الملف', title:'أرقام أساسية', bullets: nums.slice(0, 5).map(function(n){ return { text: n.value + (n.unit ? ' ' + n.unit : '') + ' — ' + nbClip(n.label, 80), src: n.src }; }) });
@@ -3969,14 +3987,156 @@ function nbBuildSlides(doc, d, corpus){
   return slides;
 }
 
+/* ---------- slide images, part two: a free picture from the web ----------
+   Only free sources (Wikimedia Commons), always with the author, the licence and
+   a link on the slide itself. Nothing found means nothing added: a slide with no
+   picture stays a text slide rather than getting a random photo. */
+function nbSlideTerms(title){
+  var STOP = {'الفصل':1,'الباب':1,'الأول':1,'الاول':1,'الثاني':1,'الثالث':1,'الرابع':1,'الخامس':1,'السادس':1,'السابع':1,'الثامن':1,'التاسع':1,'العاشر':1,'من':1,'في':1,'على':1,'مع':1,'إلى':1,'الى':1,'عن':1,'هذا':1,'هذه':1,'ثم':1,'أو':1,'او':1};
+  var t = String(title || '').replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  var words = t.split(' ').filter(function(w){ return w.length > 2 && !STOP[w]; });
+  return words.slice(0, 3).join(' ');
+}
+/* Arabic word -> the English word people actually title these pictures with.
+   Only used to WIDEN the search: the picture still has to carry the word in its own
+   title, so a wider search can never put an unrelated photo on a slide. */
+var NB_WEB_EN = {
+  'ري':['irrigation','field crop water sprinkler pivot'], 'تسميد':['fertilizer','field crop soil plant spreader granule'],
+  'سماد':['fertilizer','field crop soil plant'], 'آفات':['pest','crop insect control trap pesticide plant leaf damage'],
+  'مبيد':['pesticide','crop spray insect'], 'حشرات':['insect','crop pest plant'],
+  'حصاد':['harvest','field crop wheat rice fruit grain farm agriculture harvesting machine combine'], 'شتلات':['seedling','nursery plant soil tray greenhouse pot'],
+  'شتلة':['seedling','nursery plant soil tray greenhouse pot'], 'بذور':['seed','sowing plant soil'],
+  'تربة':['soil','field crop sample profile'], 'أرض':['soil','field tillage plough tractor land'],
+  'زراعة':['agriculture','field crop farm'], 'مزرعة':['farm','field crop building'],
+  'طماطم':['tomato','plant fruit field'], 'خيار':['cucumber','plant fruit field'],
+  'فلفل':['pepper','plant fruit field'], 'بطاطس':['potato','plant tuber field'],
+  'بصل':['onion','plant bulb field'], 'ثوم':['garlic','plant bulb field'],
+  'حسابات':['accounting','book ledger invoice document paper finance'], 'تكلفة':['cost','money invoice budget document paper'],
+  'ميزانية':['budget','money finance plan'], 'تسويق':['marketing','market shop product'],
+  'تخزين':['storage','warehouse box shelf'], 'نقل':['transport','truck road cargo'],
+  'جودة':['quality','inspection product check'], 'مياه':['water','pump pipe tank irrigation'],
+  'نمو':['growth','plant field measure'], 'تقرير':['report','paper document desk book'],
+  'سجلات':['records','book ledger archive paper'], 'متابعة':['monitoring','field notebook inspection'],
+  'عمالة':['labour','worker field farm'], 'أدوات':['tools','hand farm workshop'],
+  'معدات':['equipment','machine farm workshop'], 'آلات':['machine','farm tractor equipment'],
+  'مناخ':['climate','weather sky field'], 'حرارة':['temperature','thermometer weather'],
+  'رطوبة':['humidity','moisture meter plant'], 'بلاستيك':['plastic','mulch greenhouse sheet'],
+  'صوب':['greenhouse','plant plastic interior'], 'أمراض':['disease','plant leaf symptom'],
+  'تعليم':['education','classroom students book'], 'رياضيات':['mathematics','blackboard numbers'],
+  'صحة':['health','hospital doctor clinic'], 'طاقة':['energy','solar power plant'],
+  'بيئة':['environment','nature landscape'], 'تدوير':['recycling','waste bins plant']
+};
+function nbEnTry(terms){
+  var words = String(terms || '').split(' ');
+  for (var i = 0; i < words.length; i++){
+    var w = words[i].replace(/^ال/, '');
+    if (NB_WEB_EN[w]) return NB_WEB_EN[w];
+  }
+  return null;
+}
+function nbWebImage(terms){
+  if (!terms) return Promise.resolve(null);
+  state.webImg = state.webImg || {};
+  if (Object.prototype.hasOwnProperty.call(state.webImg, terms)) return Promise.resolve(state.webImg[terms]);
+  var words = terms.split(' ').filter(function(w){ return w.length > 2; });
+  var tries = [terms];
+  if (words.length > 1){
+    var longest = words.slice().sort(function(a, b){ return b.length - a.length; })[0];
+    if (longest && longest !== terms) tries.push(longest);
+  }
+  var en = nbEnTry(terms);
+  if (en){
+    /* search on the single word — a long query is an AND on Commons and returns
+       nothing — then check the subject words against the title ourselves. */
+    tries.push({ q: en[0], needle: en[0], also: en[1].split(' ') });
+  }
+  /* Free pictures from Wikimedia Commons. The bar for using one: the file's own
+     title has to contain the word we searched for. Without that check the search
+     put a photo of Rey in Iran on a slide about irrigation, and a harvest mouse on
+     a slide about harvest. No match means no picture, and the slide stays text. */
+  var bare = function(w){ return String(w || '').replace(/^ال/, '').replace(/[\u064B-\u0652]/g, ''); };
+  var search = function(q){
+    return fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*' +
+      '&generator=search&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
+      '&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1000',
+      { credentials:'omit' }).then(function(r){ return r.status === 200 ? r.json() : null; });
+  };
+  var attempt = function(i){
+    if (i >= tries.length){ state.webImg[terms] = null; return Promise.resolve(null); }
+    var t = tries[i];
+    var q = typeof t === 'string' ? t : t.q;
+    var needle = typeof t === 'string' ? bare(t) : t.needle;
+    var also = typeof t === 'string' ? null : t.also;
+    return search(q).then(function(j){
+      var pages = (j && j.query && j.query.pages) ? j.query.pages : {};
+      var list = Object.keys(pages).map(function(k){ return pages[k]; })
+        .sort(function(a, b){ return (a.index || 99) - (b.index || 99); });
+      for (var n = 0; n < list.length; n++){
+        var pg = list[n], ii = pg.imageinfo && pg.imageinfo[0];
+        if (!ii) continue;
+        var title = String(pg.title || '').replace(/^File:/, '');
+        /* the word has to lead the file's title, not just appear somewhere in it:
+           "نظام الحسابات والمخازن" is not a picture of accounting. */
+        var head = bare(title).split(/[\s,،.\-(]/).filter(function(w){ return w.length > 1; })[0] || '';
+        if (needle.length < 3 || head.toLowerCase().indexOf(needle.toLowerCase()) !== 0) continue;
+        /* an English word alone is not enough: "harvest" alone found a harvest MOUSE.
+           The title also has to carry one word from the subject we searched for. */
+        if (also){
+          var low = title.toLowerCase();
+          var okSubject = also.some(function(w){ return low.indexOf(w) >= 0; });
+          if (!okSubject) continue;
+        }
+        var full = ii.thumburl || ii.url || '';
+        if (!/\.(jpe?g|png)/i.test(full.split('?')[0])) continue;
+        if ((ii.width || 0) < 600 || (ii.height || 0) < 380) continue;
+        var ratio = (ii.width || 1) / (ii.height || 1);
+        if (ratio < 0.6 || ratio > 2.1) continue;
+        var md = ii.extmetadata || {};
+        var strip = function(v){ return v && v.value ? String(v.value).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() : ''; };
+        var res = { src: full, page: ii.descriptionurl || '', credit: strip(md.Artist).slice(0, 48) || 'Wikimedia Commons',
+          lic: strip(md.LicenseShortName).slice(0, 22), article: title.slice(0, 46) };
+        state.webImg[terms] = res;
+        return res;
+      }
+      return attempt(i + 1);
+    });
+  };
+  return attempt(0).catch(function(){ state.webImg[terms] = null; return null; });
+}
+function nbFillWebImgs(){
+  var box = document.getElementById('nb-slides');
+  if (!box) return;
+  var slots = Array.prototype.slice.call(box.querySelectorAll('.slide-web[data-terms]'));
+  slots.forEach(function(el, i){
+    if (el.getAttribute('data-done')) return;
+    el.setAttribute('data-done', '1');
+    new Promise(function(res){ setTimeout(res, i * 120); }).then(function(){
+      return nbWebImage(el.getAttribute('data-terms'));
+    }).then(function(w){
+      if (!w){ el.remove(); return; }
+      el.innerHTML = '<img alt="" crossorigin="anonymous" src="' + w.src + '">' +
+        '<div class="slide-credit"><b>المصدر: Wikimedia Commons</b>' +
+        (w.credit ? ' · ' + esc(w.credit) : '') + (w.lic ? ' · ' + esc(w.lic) : '') +
+        (w.page ? '<br><a href="' + esc(w.page) + '" target="_blank" rel="noopener">' + esc(w.page.replace(/^https?:\/\//, '').slice(0, 52)) + '</a>' : '') + '</div>';
+    });
+  });
+}
+
+function nbSplitTitle(t){
+  var raw = String(t || '').trim();
+  var m = raw.match(/^(.{2,28}?)\s*[:：]\s*(.+)$/);
+  if (m && m[2] && normKey(m[1]) !== normKey(m[2])) return { kicker: m[1].trim(), title: m[2].trim() };
+  return { kicker: '', title: raw };
+}
+
 function nbSlideHtml(s, cls){
   var theme = SLIDE_THEMES[(s.id || 0) % SLIDE_THEMES.length];
   var bullets = (s.bullets || []).map(function(b){
     return '<li>' + esc(b.text) + (b.src ? '<span class="src">' + esc(shortUnit(state.kind, b.src)) + '</span>' : '') + '</li>';
   }).join('');
-  var style = '--acc:' + theme + ';background:linear-gradient(140deg,#0f1410 0%,' + tint(theme, 0.16) + ' 48%,#0b0f0c 100%)';
-  if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + tint(theme, 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
-  if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + tint(theme, 0.26) + ' 0%,#101610 70%)';
+  var style = '--acc:' + theme + ';background:linear-gradient(140deg,#0f1410 0%,' + mixHex(theme, '#0f1410', 0.16) + ' 48%,#0b0f0c 100%)';
+  if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + mixHex(theme, '#0d120e', 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
+  if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + mixHex(theme, '#101610', 0.26) + ' 0%,#101610 70%)';
   return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '" style="' + style + '">' +
     '<div class="slide-in' + (s.page ? ' has-img' : '') + '">' +
       '<div class="slide-txt">' +
@@ -3984,6 +4144,7 @@ function nbSlideHtml(s, cls){
         '<h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
         (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
         (bullets ? '<ul>' + bullets + '</ul>' : '') +
+        (s.web ? '<div class="slide-web" data-terms="' + esc(s.web) + '"></div>' : '') +
       '</div>' +
       (s.page ? '<div class="slide-img" data-page="' + s.page + '"></div>' : '') +
     '</div>' +
@@ -4008,6 +4169,7 @@ function nbSlidesRender(){
     '<div class="slide-outline">' + outline + '</div>' +
     '<div class="slide-grid">' + chosen.map(function(s){ return nbSlideHtml(s); }).join('') + '</div>';
   nbFillSlideImgs();
+  nbFillWebImgs();
 }
 
 /* ---------- wiring for the new outputs ---------- */
