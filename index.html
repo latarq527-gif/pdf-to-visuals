@@ -580,6 +580,9 @@ body.lang-en .app > .rail,body.lang-en .app > .main{direction:ltr}
 body.lang-en .lead,body.lang-en .tab,body.lang-en .stage>h3{text-align:left}
 body.lang-en .nbx-head{flex-direction:row}
 body.lang-en .flash-text,body.lang-en .quiz-q,body.lang-en .qa-a{text-align:left}
+/* the question and the card face are the two lines a reader must read first:
+   they keep the darkest ink in the panel, whatever the earlier dark-theme rules said */
+#nb-quiz .quiz-q,#nb-quiz .quiz-verdict,#nb-cards .flash-text{color:#20241f}
 
 /* audio */
 .audio-line{color:var(--ink-2)}
@@ -970,6 +973,11 @@ function applyLang(lang){
     renderPlaceholder(T('ph.title'), T('ph.sub'));
   }
 }
+
+/* A count shown next to a bar is read at a glance: ٥ and ٠ are the same little
+   circle at that size, so the coverage numbers and the ring use Latin digits,
+   which nobody mistakes for a zero. Body text keeps the Arabic-Indic digits. */
+function lat(v){ return String(v); }
 
 function ar(v){
   var s = String(v);
@@ -2463,7 +2471,7 @@ function sumCharts(d, cov){
   var bars = secs.slice(0, 8).map(function(s){
     return '<div class="bar-row"><span class="bar-lab">' + esc(String(s.title || '').slice(0, 34)) + '</span>' +
       '<span class="bar-track"><i style="width:' + Math.max(6, Math.round(100 * s.points.length / maxPts)) + '%"></i></span>' +
-      '<span class="bar-val">' + ar(s.points.length) + '</span></div>';
+      '<span class="bar-val">' + lat(s.points.length) + '</span></div>';
   }).join('');
   var total = cov ? cov.units : 0;
   var cited = cov ? (cov.citedUnits || 0) : 0;
@@ -2471,12 +2479,12 @@ function sumCharts(d, cov){
   var ring = '<svg class="sum-ring" viewBox="0 0 120 120" role="img" aria-label="نسبة التغطية">' +
     '<circle class="ring-bg" cx="60" cy="60" r="52"/>' +
     '<circle class="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="' + (pct * 3.267).toFixed(1) + ' 999"/>' +
-    '<text class="ring-n" x="60" y="60" text-anchor="middle">' + ar(pct) + '٪</text>' +
+    '<text class="ring-n" x="60" y="60" text-anchor="middle">' + lat(pct) + '%</text>' +
     '<text class="ring-s" x="60" y="78" text-anchor="middle">' + T('sum.coverage') + '</text></svg>';
   if (!bars && !total) return '';
   return '<div class="sum-chart">' +
     '<div class="sum-chart-bars"><div class="bar-unit">' + T('sum.weight') + '</div>' + bars + '</div>' +
-    '<div><div>' + ring + '</div><div class="ring-cap">' + ar(cited) + T('sum.of') + ar(total) + T('sum.cited') + '</div></div>' +
+    '<div><div>' + ring + '</div><div class="ring-cap">' + lat(cited) + T('sum.of') + lat(total) + T('sum.cited') + '</div></div>' +
     '</div>';
 }
 
@@ -2512,8 +2520,8 @@ function renderSummary(d, cov, kind){
     '<p class="sum-lead">' + esc(d.lead) + '</p>' +
     sumCharts(d, cov) +
     sumPlan() +
-    '<div class="sum-cap">' + T('sum.sections') + ar(nSec) + T('sum.section') + ' · ' + ar(nPts) + T('sum.points') +
-      (cov ? T('sum.covers') + ar(cov.citedUnits || 0) + T('sum.of') + ar(cov.units) + T('sum.unit') : '') + '</div>' +
+    '<div class="sum-cap">' + T('sum.sections') + lat(nSec) + T('sum.section') + ' · ' + lat(nPts) + T('sum.points') +
+      (cov ? T('sum.covers') + lat(cov.citedUnits || 0) + T('sum.of') + lat(cov.units) + T('sum.unit') : '') + '</div>' +
     '<ol class="sec-list">' + secs + '</ol>' +
     (rules ? '<div class="sum-cap">' + T('sum.rules') + ar(rulesOf(d).length) + ')</div><ul class="sum-list">' + rules + '</ul>' : '') +
     (steps ? '<div class="sum-cap">' + T('sum.steps') + ar(stepsOf(d).length) + ')</div><ul class="sum-list">' + steps + '</ul>' : '') +
@@ -2565,7 +2573,7 @@ function renderMind(d, kind){
     '<text class="mm-core-s" x="' + CX + '" y="' + (CY + 20) + '" text-anchor="middle">' + ar(n) + T('mind.branches') + '</text>' +
     nodes + '</svg>';
   return '<div class="sheet" id="sheet-mind"><div class="sheet-in">' +
-    '<div class="mm-head"><div class="t">' + esc(d.title).slice(0, 60) + '</div><div class="s">' + T('mind.title') + ' · ' + ar((d.sections || []).length) + T('mind.sections') + ar(n) + T('mind.branches') + T('mind.tap') + '</div></div>' +
+    '<div class="mm-head"><div class="t">' + esc(d.title).slice(0, 60) + '</div><div class="s">' + T('mind.title') + ' · ' + lat((d.sections || []).length) + T('mind.sections') + lat(n) + T('mind.branches') + T('mind.tap') + '</div></div>' +
     '<div class="mm-map">' + svg + '</div>' +
     '<div class="mm-weights"><div class="mm-w-h">' + T('mind.weights') + '</div>' +
       axes.map(function(a, i){
@@ -2815,7 +2823,13 @@ function paginate(sheetEl, product){
   blocks.forEach(function(block){
     var tag = block.tagName;
     var isTable = tag === 'TABLE';
-    var isList = /^(UL|OL)$/.test(tag) || (tag === 'DIV' && block.children.length > 3);
+    /* a grid of cards is a list of items; a caption with a few inline spans is
+       one line of text. Splitting the second by "item" threw its words away,
+       because the item host is a shallow clone and only elements were moved. */
+    var isList = /^(UL|OL)$/.test(tag) || (tag === 'DIV' && block.children.length > 3 &&
+      Array.prototype.every.call(block.children, function(c){
+        return /^(LI|DIV|P|SECTION|ARTICLE|FIGURE|TABLE|UL|OL)$/.test(c.tagName);
+      }));
     if (!isTable && !isList){
       cur.body.appendChild(block);
       if (overflowed() && cur.body.children.length > 1){
@@ -3779,7 +3793,8 @@ function nbQuizItems(doc, d, corpus, want){
     if (!cand || t.indexOf(cand) < 0) return;
     var others = vocab.filter(function(w){ return nbNorm(w) !== nbNorm(cand); }).slice(i % 5, (i % 5) + 3);
     if (others.length < 3) return;
-    add('term', { kind:'fill', level:'medium', q: (isEn() ? 'Fill the gap: «' : 'أكمل الجملة: «') + nbClip(t.replace(cand, '…'), 220) + '»',
+    var seenTimes = (corpus || []).reduce(function(a, s2){ return a + (normKey(s2.text).split(nbNorm(cand)).length - 1); }, 0);
+    add('term', { kind:'fill', level: seenTimes <= 1 ? 'hard' : 'medium', q: (isEn() ? 'Fill the gap: «' : 'أكمل الجملة: «') + nbClip(t.replace(cand, '…'), 220) + '»',
       options: nbPlaceOptions(cand, others, i % 4), answer: i % 4,
       hint: (isEn() ? 'The missing word is in ' : 'الكلمة الناقصة من ') + unitLabel(doc.kind, s.src) + '.',
       explain: { text: nbClip(t, 240), src: s.src, quote: t } });
@@ -3797,6 +3812,35 @@ function nbQuizItems(doc, d, corpus, want){
       if (b.length){ out.push(b.shift()); moved = true; }
     }
     if (!moved) break;
+  }
+
+  /* A short file still has sentences, and every sentence can be judged true or
+     false: rather than stopping at whatever the other shapes gave, the deck is
+     filled to twenty that way. When even that runs out, the panel says the real
+     number instead of pretending twenty. */
+  if (out.length < want){
+    sentences.forEach(function(s, i){
+      if (out.length >= want) return;
+      var t = cleanText(s.text);
+      var k2 = normKey('tf-fill|' + t);
+      if (usedQ[k2]) return;
+      usedQ[k2] = 1;
+      var fig = t.match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,]*/);
+      var isFalse = i % 3 === 2 && !!fig;
+      var shown = t;
+      if (isFalse){
+        var v = toNumber(fig[0]);
+        if (v === null || !isFinite(v) || v === 0) isFalse = false;
+        else shown = t.replace(fig[0], ar(String(Math.round(v * 2 * 10) / 10)));
+      }
+      if (isFalse && shown === t) isFalse = false;
+      out.push({ kind:'tf', level: isFalse ? 'medium' : 'easy',
+        q: (isEn() ? 'True or false?\n\n«' : 'صح ولا غلط؟\n\n«') + nbClip(shown, 230) + '»',
+        options: [{ text: T('quiz.true'), correct: !isFalse }, { text: T('quiz.false'), correct: isFalse }],
+        answer: isFalse ? 1 : 0,
+        hint: (isEn() ? 'Compare it with ' : 'قارنها باللي في ') + unitLabel(doc.kind, s.src) + '.',
+        explain: { text: nbClip(t, 240), src: s.src, quote: t } });
+    });
   }
   return out;
 }
@@ -3948,9 +3992,15 @@ function nbCardRender(){
       '<button class="ghost sm" data-nb="flash-next">' + T('cards.next') + '</button>' +
     '</div>';
 }
+/* Every card type has its own name: two types sharing one label made the deck
+   chart show «نقطة من الملف» twice and look broken. */
 function nbCardType(t){
-  if (isEn()) return t === 'def' ? 'definition' : t === 'num' ? 'figure' : t === 'date' ? 'date' : t === 'rule' ? 'rule' : 'point from the file';
-  return t === 'def' ? 'تعريف' : t === 'num' ? 'رقم' : t === 'date' ? 'تاريخ' : t === 'rule' ? 'قاعدة' : 'نقطة من الملف';
+  if (isEn()){
+    return t === 'def' ? 'definition' : t === 'num' ? 'figure' : t === 'date' ? 'date'
+      : t === 'rule' ? 'rule' : t === 'point' ? 'fill the gap' : 'point from the file';
+  }
+  return t === 'def' ? 'تعريف' : t === 'num' ? 'رقم' : t === 'date' ? 'تاريخ'
+    : t === 'rule' ? 'قاعدة' : t === 'point' ? 'أكمل الفراغ' : 'نقطة من الملف';
 }
 
 function nbQuizMix(items){
@@ -3992,6 +4042,7 @@ function nbQuizRender(){
   }).join('');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">' + T('quiz.title') + '</div>' +
       '<div class="nbx-sub">' + T('quiz.q') + ar(st.quiz.i + 1) + T('quiz.of') + ar(items.length) + ' · ' + T('quiz.correct') + ar(st.quiz.right) +
+        (items.length < 20 ? (isEn() ? ' · this file only gives ' + items.length + ' questions' : ' · الملف ده بيدي ' + ar(items.length) + ' سؤال بس') : '') +
         ' · ' + nbLevelName(q.level) + (q.kind === 'tf' ? (isEn() ? ' · true/false' : ' · صح/غلط') : q.kind === 'fill' ? (isEn() ? ' · fill the blank' : ' · أكمل') : (isEn() ? ' · choice' : ' · اختيار')) + '</div></div>' +
       '<div class="nbx-tools"><button class="ghost sm" data-nb="quiz-hint">' + T('quiz.hint') + '</button>' +
       '<button class="ghost sm" data-nb="quiz-csv">CSV</button></div></div>' +
