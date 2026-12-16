@@ -544,6 +544,27 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .slide-credit a{color:rgba(255,255,255,.82);text-decoration:underline}
 .slide{box-shadow:0 1px 4px rgba(20,20,20,.10)}
 
+/* a slide on a phone: 16:9 at 360px cannot hold a 31px title, so the box grows
+   with its text and the page image moves under it instead of beside it */
+@media (max-width: 640px){
+  .slide{aspect-ratio:auto;min-height:0}
+  .slide-in{padding:18px 16px 34px}
+  .slide-in.has-img{grid-template-columns:1fr;gap:12px;align-items:start}
+  .slide-img{max-height:190px;order:2;display:flex;justify-content:center;align-items:flex-start;background:#fff}
+  .slide-img img{width:auto;max-width:100%;max-height:188px}
+  .slide h3{font-size:21px;margin:0 0 10px}
+  .slide-title h3{font-size:26px}
+  .slide ul{font-size:14px;line-height:1.7}
+  .slide ul li{margin:0 0 8px;padding-inline-start:16px}
+  .slide ul li:before{top:8px;width:7px;height:7px}
+  .slide-kicker{font-size:11px}
+  .slide-sub{font-size:12px}
+  .slide-web{margin:10px 0 0}
+  .slide-web img{width:92px}
+  .slide-credit{font-size:9.5px;max-width:190px}
+  .slide-foot,.slide-no{font-size:9.5px;bottom:9px}
+}
+
 /* video */
 .video-bar{background:#ece9e2}
 .video-canvas{border-color:var(--line)}
