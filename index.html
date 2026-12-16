@@ -146,6 +146,9 @@ button.sm{padding:7px 12px;font-size:13px;font-weight:600}
 .mm-panel .mm-ph{font-family:var(--nk);font-weight:800;font-size:15px;color:#14120e;margin:0 0 8px}
 .mm-panel .chips{display:flex;flex-wrap:wrap;gap:6px}
 .mm-panel .chip{background:#fff;color:#3a3428;border:1px solid rgba(20,26,45,.12);border-radius:8px;padding:4px 9px;font-size:12px}
+.mm-panel .mm-sec{margin:0 0 11px}
+.mm-panel .mm-sec:last-child{margin:0}
+.mm-panel .mm-sec-n{font-family:var(--nk);font-weight:700;font-size:12.5px;color:#14120e;margin:0 0 6px}
 .mm-data{display:none}
 .spine{position:relative;padding-inline-end:26px}
 .spine:before{content:'';position:absolute;inset-block:6px 6px;inset-inline-end:9px;width:2px;background:linear-gradient(180deg,var(--gold2),#2f4a35)}
@@ -926,8 +929,13 @@ function extractPdf(buf, onUnit){
                 var ys = Object.keys(rows).map(Number).sort(function(a, b){ return b - a; });
                 var lines = ys.map(function(y){
                   var items = rows[y].sort(function(a, b){ return b.x - a.x; });
+                  /* the line's own type size: a PDF that sets its headings bigger
+                     says so in its layout, and that is the only outline a file
+                     without a tagged structure gives us */
+                  var hmax = 0;
+                  items.forEach(function(o){ if ((o.h || 0) > hmax) hmax = o.h || 0; });
                   if (!glyphPage){
-                    return normalizeArabicGlyphs(items.map(function(o){ return o.s; }).join(' ')).replace(/\s+/g, ' ').trim();
+                    return { text: normalizeArabicGlyphs(items.map(function(o){ return o.s; }).join(' ')).replace(/\s+/g, ' ').trim(), h: hmax };
                   }
                   /* one glyph per item: the glyphs of a word are glued back
                      together, and a space is only a real gap between blocks of
@@ -945,9 +953,11 @@ function extractPdf(buf, onUnit){
                     if (!(/^\s+$/.test(o.s) && Math.abs(o.w) < Math.max(1, (o.h || 10) * 0.12))) out += o.s;
                     prev = o;
                   });
-                  return fixGlyphWords(normalizeArabicGlyphs(out).replace(/\s+/g, ' ').trim());
-                }).filter(function(l){ return l.length; });
-                units.push({ n: n, label: unitLabel('pdf', n), title: lines[0] || '', text: lines.join('\n') });
+                  return { text: fixGlyphWords(normalizeArabicGlyphs(out).replace(/\s+/g, ' ').trim()), h: hmax };
+                }).filter(function(l){ return l && l.text && l.text.length; });
+                units.push({ n: n, label: unitLabel('pdf', n), title: lines[0] ? lines[0].text : '',
+                  text: lines.map(function(l){ return l.text; }).join('\n'),
+                  heads: pdfHeads(lines) });
                 if (onUnit) { try { onUnit(n, pdf.numPages, units); } catch(e){} }
               });
             });
@@ -961,6 +971,25 @@ function extractPdf(buf, onUnit){
     if (e && e.name === 'InvalidPDFException') throw new Error('الملف مش PDF سليم.');
     throw e;
   });
+}
+
+/* a heading line is set bigger than the body text; when the file has no
+   structure of its own, the layout is the structure */
+function pdfHeads(lines){
+  if (!lines || lines.length < 4) return [];
+  var hs = lines.map(function(l){ return l.h || 0; }).filter(function(h){ return h > 0; }).sort(function(a, b){ return a - b; });
+  if (!hs.length) return [];
+  var body = hs[Math.floor(hs.length * 0.6)];
+  if (!body) return [];
+  var out = [];
+  lines.forEach(function(l, i){
+    var t = l.text || '';
+    if (!t || t.length > 90) return;
+    if ((l.h || 0) < body * 1.12) return;
+    if (/[.،,؛:]$/.test(t)) return;
+    out.push(i);
+  });
+  return out.slice(0, 12);
 }
 
 /* ---------------- extraction: Word (mammoth -> HTML -> blocks) ---------------- */
@@ -1273,6 +1302,19 @@ function inferOutline(units, kind){
     if (outline.length) return outline;
   }
   var seen = {};
+  if (kind === 'pdf'){
+    units.forEach(function(u){
+      var lines = String(u.text || '').split('\n');
+      (u.heads || []).forEach(function(i){
+        var title = cleanText(lines[i] || '').slice(0, 90);
+        var key = normKey(title);
+        if (!title || seen[key]) return;
+        seen[key] = 1;
+        outline.push({ level: 1, title: title, unit: u.n });
+      });
+    });
+    if (outline.length) return outline;
+  }
   units.forEach(function(u){
     var lines = String(u.text || '').split('\n');
     var found = 0;
@@ -2036,13 +2078,18 @@ function axesOf(d, max, perSection){
     var grp = secs.slice(i, i + per);
     /* the branch carries what the section actually says; a map of titles alone
        says nothing the outline does not already say */
-    var items = [];
+    var items = [], groups = null;
     if (perSection){
-      /* one branch per section: the branch carries that section's own points */
-      grp[0].points.slice(0, 6).forEach(function(p){
-        var t = typeof p === 'string' ? p : ((p && p.text) || '');
-        if (t) items.push(t);
+      /* the branch carries every section in its group, not only the first one */
+      groups = grp.map(function(sec){
+        var pts = [];
+        (sec.points || []).slice(0, 4).forEach(function(p){
+          var t = typeof p === 'string' ? p : ((p && p.text) || '');
+          if (t) pts.push(t);
+        });
+        return { name: sec.title, items: pts };
       });
+      groups.forEach(function(g){ g.items.forEach(function(t){ if (items.length < 24) items.push(t); }); });
     } else {
       grp.forEach(function(sec){
         var p0 = (sec.points || []).filter(Boolean)[0];
@@ -2052,7 +2099,7 @@ function axesOf(d, max, perSection){
         if (items.length < 5 && normKey(sec.title) !== normKey(grp[0].title)) items.push(sec.title);
       });
     }
-    out.push({ name: grp[0].title.slice(0, 40), items: items, src: grp[0].src });
+    out.push({ name: grp[0].title.slice(0, 40), items: items, groups: groups, nSec: grp.length, src: grp[0].src });
   }
   return out;
 }
@@ -2204,7 +2251,8 @@ function renderMind(d, kind){
       '<circle class="mm-dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15"/>' +
       '<text class="mm-num" x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" text-anchor="middle">' + ar(i + 1) + '</text>' +
       '<text class="mm-lab" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(label) + '</text>' +
-      '<text class="mm-sub" x="' + tx.toFixed(1) + '" y="' + (ty + 16).toFixed(1) + '" text-anchor="' + anchor + '">' + ar((a.items || []).length) + ' نقطة</text>' +
+      '<text class="mm-sub" x="' + tx.toFixed(1) + '" y="' + (ty + 16).toFixed(1) + '" text-anchor="' + anchor + '">' +
+        ((a.nSec || 1) > 1 ? ar(a.nSec) + ' أقسام · ' + ar((a.items || []).length) + ' نقطة' : ar((a.items || []).length) + ' نقطة') + '</text>' +
       '</g>';
   }).join('');
   var svg = '<svg class="mm-svg" viewBox="0 0 900 760" role="img" aria-label="خريطة الأقسام">' +
@@ -2218,9 +2266,13 @@ function renderMind(d, kind){
     '<div class="mm-map">' + svg + '</div>' +
     '<div class="mm-panel" id="mm-panel"><div class="mm-empty">اختار فرع من الخريطة، وهتلاقي نقاطه هنا.</div></div>' +
     '<div class="mm-data" hidden>' + axes.map(function(a, i){
-      return '<div data-axbody="' + i + '" data-name="' + esc(String(a.name || '')) + '">' +
-        (a.items || []).slice(0, 8).map(function(t){ return '<span class="chip">' + esc(String(t).slice(0, 60)) + '</span>'; }).join('') +
-        '</div>';
+      var body = (a.groups && a.groups.length > 1)
+        ? a.groups.map(function(g){
+            return '<div class="mm-sec"><div class="mm-sec-n">' + esc(String(g.name || '').slice(0, 60)) + '</div>' +
+              '<div class="chips">' + (g.items || []).slice(0, 8).map(function(t){ return '<span class="chip">' + esc(String(t).slice(0, 60)) + '</span>'; }).join('') + '</div></div>';
+          }).join('')
+        : '<div class="chips">' + ((a.groups && a.groups[0] ? a.groups[0].items : a.items) || []).slice(0, 8).map(function(t){ return '<span class="chip">' + esc(String(t).slice(0, 60)) + '</span>'; }).join('') + '</div>';
+      return '<div data-axbody="' + i + '" data-name="' + esc(String(a.name || '')) + '">' + body + '</div>';
     }).join('') + '</div>' +
     '</div></div>';
 }
@@ -2233,8 +2285,10 @@ function mmSelect(ax){
   Array.prototype.forEach.call(nodes, function(g){
     g.classList.toggle('on', g.getAttribute('data-ax') === String(ax));
   });
-  panel.innerHTML = '<div class="mm-ph">' + esc(body.getAttribute('data-name') || '') + '</div>' +
-    '<div class="chips">' + body.innerHTML + '</div>';
+  panel.innerHTML = '<div class="mm-ph">' + esc(body.getAttribute('data-name') || '') + '</div>' + body.innerHTML;
+  /* the first section of a branch is the branch itself: do not print its name twice */
+  var firstSec = panel.querySelector('.mm-sec-n');
+  if (firstSec && normKey(firstSec.textContent) === normKey(body.getAttribute('data-name') || '')) firstSec.remove();
 }
 document.addEventListener('click', function(e){
   var t = e.target;
