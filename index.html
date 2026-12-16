@@ -767,6 +767,8 @@ function showErr(m){
   try { e.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(err){}
 }
 function clearErr(){ $('err').classList.add('hidden'); $('err').textContent = ''; }
+/* what the user has to know before trusting an Arabic extraction */
+var AR_BROKEN_MSG = 'النص العربي في الملف ده مستخرج بشكل ناقص — راجع النتائج قبل ما تعتمد عليها.';
 function showNotice(m){ var n = $('notice'); n.textContent = m; n.classList.remove('hidden'); }
 function clearNotice(){ $('notice').classList.add('hidden'); $('notice').textContent = ''; }
 function renderPlaceholder(msg, sub){
@@ -909,7 +911,8 @@ function extractPdf(buf, onUnit){
     return lib.getDocument({ data: buf, isEvalSupported:false }).promise.then(function(pdf){
       if (!pdf || !pdf.numPages) throw new Error('الملف مفتوح لكن عدد صفحاته صفر.');
       state.pdfDoc = pdf;
-      var units = [], chain = Promise.resolve();
+      var units = [], arBroken = 0, chain = Promise.resolve();
+      state.arBroken = 0;
       for (var i = 1; i <= pdf.numPages; i++){
         (function(n){
           chain = chain.then(function(){
@@ -955,9 +958,22 @@ function extractPdf(buf, onUnit){
                   });
                   return { text: fixGlyphWords(normalizeArabicGlyphs(out).replace(/\s+/g, ' ').trim()), h: hmax };
                 }).filter(function(l){ return l && l.text && l.text.length; });
+                var unitText = lines.map(function(l){ return l.text; }).join('\n');
+                /* Two shapes of a broken Arabic extraction, both certain:
+                   a reversed lam-alef ligature («األرض» for «الأرض»), and a
+                   dropped ligature glyph, which leaves a hole inside a line
+                   («ول  بد» for «ولا بد»). Real Arabic never produces either. */
+                var rev = unitText.match(/[\u0627][\u0623\u0625\u0622][\u0644]/g);
+                if (rev) arBroken += rev.length;
+                var swap = unitText.match(/[\u0623\u0625\u0622][\u0627]/g);
+                if (swap) arBroken += swap.length;
+                lines.forEach(function(l){
+                  var gaps = String(l.text || '').match(/[\u0621-\u064A][^\u0621-\u064A\n]{0,2}\s{2,}[^\u0621-\u064A\n]{0,2}[\u0621-\u064A]/g);
+                  if (gaps) arBroken += gaps.length;
+                });
+                state.arBroken = arBroken;
                 units.push({ n: n, label: unitLabel('pdf', n), title: lines[0] ? lines[0].text : '',
-                  text: lines.map(function(l){ return l.text; }).join('\n'),
-                  heads: pdfHeads(lines) });
+                  text: unitText, heads: pdfHeads(lines) });
                 if (onUnit) { try { onUnit(n, pdf.numPages, units); } catch(e){} }
               });
             });
@@ -1187,6 +1203,9 @@ function extractFile(file, onUnit){
       var buf;
       try { buf = new Uint8Array(reader.result); }
       catch(e){ reject(new Error('الملف مش مقروء: ' + msgOf(e))); return; }
+      /* a fresh file starts with a clean record: the Arabic check belongs to
+         the file being read now, not to the one before it */
+      state.arBroken = 0;
       var job = kind === 'pdf' ? extractPdf(buf, onUnit)
         : kind === 'docx' ? extractDocx(buf, onUnit)
         : extractPptx(buf, onUnit);
@@ -5280,7 +5299,7 @@ function loadFile(f){
         : (prov === 'local'
           ? 'الوضع المحلي: المخرجات من نص الملف، ومفيش أي إرسال.'
           : 'مفيش مفتاح ' + provName(prov) + ' محفوظ، فطلعنالك النسخة المحلية. حط مفتاح Gemini لو عايز نسخة النموذج.');
-      showNotice(why);
+      showNotice(why + (state.arBroken ? '\n\n⚠ ' + AR_BROKEN_MSG : ''));
       doneProgress('المخرجات جاهزة تحت', why);
     } catch(e){
       showErr('استخرجنا النص بس الرسم فشل: ' + msgOf(e));
