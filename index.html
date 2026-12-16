@@ -375,6 +375,12 @@ body.read-mode .plan-d span,body.read-mode .plan-n{font-size:12px}
 .audio-pick select{width:auto;min-width:190px;padding:6px 9px;font-size:12.5px}
 .audio-chk{font-size:12px;color:#c8d2c4;display:flex;gap:6px;align-items:center;cursor:pointer}
 .audio-chk input{width:auto}
+.audio-bar{height:6px;border-radius:99px;background:#1d2620;overflow:hidden;margin:10px 0 4px}
+.audio-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#7fb069);transition:width .25s}
+.audio-pos{font-size:11.5px;color:#9fae9b;margin:0 0 6px}
+.audio-err{margin:8px 0;font-size:12.5px;color:#f0cdb4;background:#2a1e17;border:1px solid #5a3f2f;border-radius:8px;padding:7px 10px}
+.audio-line{cursor:pointer}
+.audio-line:hover{background:#18211a}
 .hint-in{color:#8d998b;font-size:11px}
 .qa-ai{margin:6px 0;font-size:13.5px;line-height:2;color:#eef3ea}
 .qa-quotes{margin-top:10px;border-top:1px solid #2c3a2d;padding-top:8px}
@@ -2616,8 +2622,8 @@ function renderAll(d, cov, doc, fromRail){
   nb.quizItems = nb.quiz;
   nb.quiz = { items: nb.quizItems, i: 0, chosen: null, hint: false, right: 0, wrong: [], done: false };
   nb.slideSel = {}; nb.audioFormat = 'deep'; nb.audioLang = docLangOf(doc); nb.audioIndex = -1; nb.speaking = false; nb.presentI = 0;
-  nb.onlineVoice = lsGet('malaff_online_voice') === '1';
-  nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
+  nb.audioEngine = lsGet('malaff_audio_engine') || 'online'; nb.audioError = '';
+  nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus, doc); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
   var cardUnits = {};
   nb.cards.forEach(function(c){ if (c.src) cardUnits[c.src] = 1; });
   var textUnits = doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length > 24; });
@@ -3345,14 +3351,20 @@ function nbPlaceOptions(correct, distractors, slot){
   return opts;
 }
 
+/* A quiz is a test of the document, not of the page numbering: every item is
+   answerable by someone who read the material. Four shapes are mixed on purpose —
+   a sentence that is true or quietly altered, a figure blanked out of its own
+   sentence, a date, a definition, a term — and each item carries a level so the
+   mix is visible on screen. */
 function nbQuizItems(doc, d, corpus, want){
-  want = want || 8;
-  var items = [], usedQ = {};
-  function add(item){
+  want = want || 20;
+  var pools = { tf: [], num: [], date: [], def: [], term: [] };
+  var usedQ = {};
+  function add(bucket, item){
     var k = normKey(item.q);
     if (!k || usedQ[k]) return;
     usedQ[k] = 1;
-    items.push(item);
+    pools[bucket].push(item);
   }
 
   var nums = nbNumberClaims(doc, d, corpus).filter(function(n){ return n.ok; });
@@ -3360,58 +3372,129 @@ function nbQuizItems(doc, d, corpus, want){
   var dates = nbDateClaims(doc, d).filter(function(x){ return x.ok; });
   var datePool = [];
   dates.forEach(function(x){ if (datePool.indexOf(x.when) < 0) datePool.push(x.when); });
-  var secs = nbSectionClaims(doc, d, corpus);
-  var secTitles = [];
-  secs.forEach(function(s){ if (secTitles.indexOf(s.title) < 0) secTitles.push(s.title); });
   var defs = nbDefinitions(doc, corpus);
   var terms = [];
   defs.forEach(function(x){ if (terms.indexOf(x.term) < 0) terms.push(x.term); });
 
-  /* 1) a number blanked out of its own sentence */
+  /* true / false: half the statements are the document's own sentence, half are
+     the same sentence with one figure moved. The altered figure is invented and
+     the explanation always quotes the real sentence, so a false item teaches the
+     right thing. */
+  var sentences = (corpus || []).map(function(s){ return s; })
+    .filter(function(s){ return cleanText(s.text).length >= 26; });
+  sentences.forEach(function(s, i){
+    var t = cleanText(s.text);
+    if (i % 2 === 0){
+      add('tf', { kind:'tf', level:'easy', q:'صح ولا غلط؟\n\n«' + nbClip(t, 230) + '»',
+        options: [{ text:'صح', correct:true }, { text:'غلط', correct:false }], answer: 0,
+        hint: 'الجملة من ' + unitLabel(doc.kind, s.src) + ' زي ما هي.',
+        explain: { text: nbClip(t, 240), src: s.src, quote: t } });
+      return;
+    }
+    var fig = t.match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,]*/);
+    var bad = '';
+    if (fig){
+      var v = toNumber(fig[0]);
+      if (v !== null && isFinite(v) && v !== 0){
+        var alt = ar(String(Math.round(v * 1.5 * 10) / 10));
+        if (alt !== fig[0]) bad = t.replace(fig[0], alt);
+      }
+    }
+    if (!bad){
+      var tw = t.replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/)
+        .filter(function(w){ return w.length >= 4 && NB_CARD_STOP.indexOf(w) < 0; })[0];
+      var other = terms.filter(function(x){ return nbNorm(x) !== nbNorm(tw || ''); })[0];
+      if (tw && other && t.indexOf(tw) > -1) bad = t.replace(tw, other);
+    }
+    if (!bad || bad === t) return;
+    add('tf', { kind:'tf', level:'easy', q:'صح ولا غلط؟\n\n«' + nbClip(bad, 230) + '»',
+      options: [{ text:'صح', correct:true }, { text:'غلط', correct:false }], answer: 1,
+      hint: 'قارن الرقم أو الكلمة باللي في ' + unitLabel(doc.kind, s.src) + '.',
+      explain: { text: nbClip(t, 240), src: s.src, quote: t } });
+  });
+
+  /* a number blanked out of its own sentence */
   if (numPool.length >= 4){
     nums.forEach(function(n, i){
-      if (items.length >= want) return;
       var blanked = n.quote.replace(n.value, '…');
       if (blanked === n.quote || blanked.length < 24) return;
       var correct = n.value + (n.unit ? ' ' + n.unit : '');
       var others = nbNumDistractors(correct, nums, n.value, n.unit || '');
       if (others.length < 3) return;
-      add({ kind:'num', q: nbClip(blanked, 220) + '  — الفراغ ده كام؟',
+      add('num', { kind:'num', level:'medium', q: nbClip(blanked, 220) + '  — الفراغ ده كام؟',
         options: nbPlaceOptions(correct, others, i % 4), answer: i % 4,
         hint: 'شوف ' + unitLabel(doc.kind, n.src) + '، الرقم مذكور في سياقه.',
         explain: { text: nbClip(n.quote, 240), src: n.src, quote: n.quote } });
     });
   }
 
-  /* 2) a date blanked out of its sentence */
+  /* a date blanked out of its sentence */
   if (datePool.length >= 4){
     dates.forEach(function(x, i){
-      if (items.length >= want) return;
       var blanked = x.quote.replace(x.when, '…');
       if (blanked === x.quote || blanked.length < 24) return;
       var others = datePool.filter(function(v){ return v !== x.when; }).slice(0, 3);
       if (others.length < 3) return;
-      add({ kind:'date', q: nbClip(blanked, 220) + '  — التاريخ ده إيه؟',
+      add('date', { kind:'date', level:'medium', q: nbClip(blanked, 220) + '  — التاريخ ده إيه؟',
         options: nbPlaceOptions(x.when, others, i % 4), answer: i % 4,
         hint: 'التاريخ مذكور في ' + unitLabel(doc.kind, x.src) + '.',
         explain: { text: nbClip(x.quote, 240), src: x.src, quote: x.quote } });
     });
   }
 
-  /* 4) which term does this definition describe */
+  /* a definition: which term does this describe */
   if (terms.length >= 4){
     defs.forEach(function(x, i){
-      if (items.length >= want) return;
       var others = terms.filter(function(t){ return nbNorm(t) !== nbNorm(x.term); }).slice(0, 3);
       if (others.length < 3) return;
-      add({ kind:'def', q: '«' + nbClip(x.def, 180) + '» — ده تعريف إيه؟',
+      add('def', { kind:'def', level:'hard', q: '«' + nbClip(x.def, 180) + '» — ده تعريف إيه؟',
         options: nbPlaceOptions(nbClip(x.term, 60), others, i % 4), answer: i % 4,
         hint: 'التعريف في ' + unitLabel(doc.kind, x.src) + '.',
         explain: { text: nbClip(x.quote, 240), src: x.src, quote: x.quote } });
     });
   }
 
-  return items.slice(0, want);
+  /* a term blanked out of a sentence: the reader has to have understood it */
+  var vocab = [];
+  (corpus || []).forEach(function(s){
+    cleanText(s.text).replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/).forEach(function(w){
+      if (w.length < 4 || NB_CARD_STOP.indexOf(w) > -1) return;
+      if (vocab.indexOf(w) < 0) vocab.push(w);
+    });
+  });
+  (corpus || []).forEach(function(s, i){
+    var t = cleanText(s.text);
+    if (t.length < 30) return;
+    var cand = t.replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/)
+      .filter(function(w){ return w.length >= 5 && NB_CARD_STOP.indexOf(w) < 0; })
+      .sort(function(a, b){ return b.length - a.length; })[0];
+    if (!cand || t.indexOf(cand) < 0) return;
+    var others = vocab.filter(function(w){ return nbNorm(w) !== nbNorm(cand); }).slice(i % 5, (i % 5) + 3);
+    if (others.length < 3) return;
+    add('term', { kind:'fill', level:'medium', q: 'أكمل الجملة: «' + nbClip(t.replace(cand, '…'), 220) + '»',
+      options: nbPlaceOptions(cand, others, i % 4), answer: i % 4,
+      hint: 'الكلمة الناقصة من ' + unitLabel(doc.kind, s.src) + '.',
+      explain: { text: nbClip(t, 240), src: s.src, quote: t } });
+  });
+
+  /* mix the shapes instead of exhausting one kind first */
+  var order = ['tf', 'num', 'term', 'date', 'def'];
+  var out = [];
+  var guard = 0;
+  while (out.length < want && guard < 500){
+    guard++;
+    var moved = false;
+    for (var k = 0; k < order.length && out.length < want; k++){
+      var b = pools[order[k]];
+      if (b.length){ out.push(b.shift()); moved = true; }
+    }
+    if (!moved) break;
+  }
+  return out;
+}
+
+function nbLevelName(l){
+  return l === 'easy' ? 'سهل' : l === 'hard' ? 'صعب' : 'متوسط';
 }
 
 /* ---------- flashcards ---------- */
@@ -3501,7 +3584,7 @@ function nbCardFromSentence(text, src, pickTerm){
       src: src, quote: t
     };
   }
-  return { type: 'sec', front: 'إيه أهم نقطة في ' + shortUnit(state.kind, src) + '؟', back: nbClip(t, 320), src: src, quote: t };
+  return { type: 'sec', front: 'إيه اللي الملف بيقوله في الجملة دي؟\n\n«' + nbClip(t, 110) + '»', back: nbClip(t, 320), src: src, quote: t };
 }
 function nbCardRender(){
   var st = state.nb, cards = st.cards;
@@ -3512,6 +3595,12 @@ function nbCardRender(){
     return;
   }
   var order = st.order, idx = st.order[st.i], c = cards[idx];
+  var poolN = (st.cardPool || cards).length;
+  var counts = [10, 15, 20, 25, 30, 40, 50].filter(function(n){ return n < poolN; });
+  counts.push(poolN);
+  var countSel = counts.map(function(n){
+    return '<option value="' + n + '"' + (n === cards.length ? ' selected' : '') + '>' + ar(n) + '</option>';
+  }).join('');
   var got = Object.keys(st.got).length, missed = Object.keys(st.missed).length;
   var acc = CARD_THEME[c.type] || '#c9a227';
   var done = got + missed;
@@ -3526,6 +3615,7 @@ function nbCardRender(){
         ((got || missed) ? ' · اتعلمت ' + ar(got) + ' · فاتك ' + ar(missed) : ' · لسه ما بدأتش') +
         (st.cardCover ? ' · بتغطي ' + ar(st.cardCover.units) + ' من ' + ar(st.cardCover.total) + ' وحدة' : '') + '</div></div>' +
       '<div class="nbx-tools">' +
+        '<label class="audio-pick">عدد البطاقات: <select data-nb="flash-count">' + countSel + '</select></label>' +
         '<button class="ghost sm" data-nb="flash-shuffle">خلط</button>' +
         '<button class="ghost sm" data-nb="flash-missed">اللي فاتني بس</button>' +
         '<button class="ghost sm" data-nb="flash-restart">من الأول</button>' +
@@ -3544,6 +3634,14 @@ function nbCardType(t){
   return t === 'def' ? 'تعريف' : t === 'num' ? 'رقم' : t === 'date' ? 'تاريخ' : t === 'rule' ? 'قاعدة' : 'نقطة من الملف';
 }
 
+function nbQuizMix(items){
+  var by = {};
+  items.forEach(function(q){ by[q.level || 'medium'] = (by[q.level || 'medium'] || 0) + 1; });
+  return ['easy', 'medium', 'hard'].filter(function(l){ return by[l]; }).map(function(l){
+    return nbLevelName(l) + ' ' + ar(by[l]);
+  }).join(' · ');
+}
+
 function nbQuizRender(){
   var st = state.nb, items = st.quiz.items, box = $('nb-quiz');
   if (!box) return;
@@ -3557,7 +3655,7 @@ function nbQuizRender(){
       return '<li>«' + esc(nbClip(items[i].q, 120)) + '» — الصح: ' + esc(items[i].options[items[i].answer].text) + '</li>';
     }).join('');
     box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">نتيجتك</div>' +
-      '<div class="nbx-sub">' + ar(right) + ' صح من ' + ar(total) + '</div></div>' +
+      '<div class="nbx-sub">' + ar(right) + ' صح من ' + ar(total) + ' · ' + nbQuizMix(items) + '</div></div>' +
       '<div class="nbx-tools"><button class="ghost sm" data-nb="quiz-restart">أعد الاختبار</button>' +
       '<button class="ghost sm" data-nb="quiz-csv">CSV</button></div></div>' +
       '<div class="quiz-score">' + ar(total ? Math.round(100 * right / total) : 0) + '٪</div>' +
@@ -3574,7 +3672,8 @@ function nbQuizRender(){
     return '<button class="' + cls + '" data-nb="quiz-choose" data-i="' + i + '">' + esc(o.text) + '</button>';
   }).join('');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">اختبار</div>' +
-      '<div class="nbx-sub">سؤال ' + ar(st.quiz.i + 1) + ' من ' + ar(items.length) + ' · صح ' + ar(st.quiz.right) + '</div></div>' +
+      '<div class="nbx-sub">سؤال ' + ar(st.quiz.i + 1) + ' من ' + ar(items.length) + ' · صح ' + ar(st.quiz.right) +
+        ' · ' + nbLevelName(q.level) + (q.kind === 'tf' ? ' · صح/غلط' : q.kind === 'fill' ? ' · أكمل' : ' · اختيار') + '</div></div>' +
       '<div class="nbx-tools"><button class="ghost sm" data-nb="quiz-hint">تلميح</button>' +
       '<button class="ghost sm" data-nb="quiz-csv">CSV</button></div></div>' +
     '<div class="quiz-q">' + esc(q.q) + '</div>' +
@@ -3831,31 +3930,40 @@ function nbAudioRender(){
   var tabs = opts.map(function(o){
     return '<button class="' + (st.audioFormat === o[0] ? 'primary' : 'ghost') + ' sm" data-nb="audio-format" data-f="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
-  var langVoices = NB_VOICES.list.filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
-  var chosen = nbVoiceFor(lang);
-  var voiceOptions = (langVoices.length
-      ? langVoices.map(function(v){
-          return '<option value="' + esc(v.voiceURI) + '"' + (chosen && chosen.voiceURI === v.voiceURI ? ' selected' : '') + '>' + esc(v.name) + ' (' + esc(v.lang) + ')</option>';
-        }).join('')
-      : '<option value="">مفيش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت على الجهاز</option>') +
-    (NB_VOICES.list.length ? '' : '');
   if (!NB_VOICES.ready){ nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); }); }
+  var devVoice = nbVoiceFor(lang);
+  var engine = st.audioEngine || 'online';
+  var engineOpts = [
+    ['online', 'صوت مولَّد — بيشتغل على أي جهاز'],
+    ['device', 'صوت جهازك' + (devVoice ? ' — ' + devVoice.name : ' — مفيش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت')]
+  ].map(function(o){
+    return '<option value="' + o[0] + '"' + (engine === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+  }).join('');
   var lines = a.lines.map(function(l, i){
-    return '<div class="audio-line' + (st.audioIndex === i ? ' on' : '') + '" data-i="' + i + '">' +
+    return '<div class="audio-line' + (st.audioIndex === i ? ' on' : '') + '" data-nb="audio-line" data-i="' + i + '" title="اضغط تسمع السطر ده لوحده">' +
       '<b class="audio-who">' + esc(NB_HOSTS[l.who]) + '</b>' +
       '<span class="audio-text">' + esc(l.text) + '</span>' +
       (l.src ? '<span class="src">' + esc(shortUnit(state.kind, l.src)) + '</span>' : '') + '</div>';
   }).join('');
+  var err = st.audioError ? '<p class="audio-err">' + esc(st.audioError) + '</p>' : '';
+  var noVoice = (engine === 'device' && !devVoice)
+    ? '<p class="audio-err">جهازك ماعندهوش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت، فـ«صوت جهازك» مش هيطلع أي حاجة. حوّله على «صوت مولَّد».</p>' : '';
+  var pos = st.audioIndex >= 0
+    ? ('بيتشغّل: سطر ' + ar(st.audioIndex + 1) + ' من ' + ar(a.lines.length))
+    : ('جاهز · ' + ar(a.lines.length) + ' سطر · اضغط تشغيل');
+  var pct = st.audioIndex >= 0 ? Math.round(((st.audioIndex + 1) / Math.max(1, a.lines.length)) * 100) : 0;
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">ملخص صوتي</div>' +
-      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · ' + (st.onlineVoice ? 'صوت أونلاين' : 'صوت المتصفح') + '</div></div>' +
+      '<div class="nbx-sub">سكربت ' + ar(a.lines.length) + ' سطر · حوالي ' + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · ' + (engine === 'online' ? 'صوت مولَّد' : 'صوت الجهاز') + '</div></div>' +
       '<div class="nbx-tools">' + langTabs + tabs +
-      '<button class="ghost sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
+      '<button class="' + (st.speaking ? 'ghost' : 'primary') + ' sm" data-nb="audio-play">' + (st.speaking ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">تنزيل السكربت</button></div></div>' +
     '<div class="audio-engine">' +
-      '<label class="audio-pick">الصوت: <select data-nb="audio-voice">' + voiceOptions + '</select></label>' +
-      '<label class="audio-chk"><input type="checkbox" data-nb="audio-online"' + (st.onlineVoice ? ' checked' : '') + '> صوت أونلاين لو مفيش صوت عربي على الجهاز <span class="hint-in">(بيتبعت نص الملخص لجوجل — الملف نفسه ما بيخرجش)</span></label>' +
+      '<label class="audio-pick">الصوت: <select data-nb="audio-engine">' + engineOpts + '</select></label>' +
     '</div>' +
-    '<p class="nbx-note">ده سكربت مقروء من نص الملف، والتشغيل بصوت المتصفح. مش صوت استوديو مولَّد زي اللي في NotebookLM.</p>' +
+    '<div class="audio-bar" id="nb-audio-bar"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="audio-pos" id="nb-audio-pos">' + esc(pos) + '</div>' +
+    err + noVoice +
+    '<p class="nbx-note">السكربت مقروء من نص الملف. «صوت مولَّد» بيتولّد من الشبكة سطر بسطر وبيلعب في أي متصفح — النص اللي بيتبعت هو سكربت الملخص بس، والملف نفسه ما بيخرجش من الصفحة. «صوت جهازك» بيشتغل من غير شبكة، بس محتاج صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت على الجهاز.</p>' +
     '<div class="audio-lines">' + lines + '</div>';
 }
 
@@ -4414,6 +4522,14 @@ function nbAction(act, el, ev){
     nbShowTip(el);
     return;
   }
+  if (act === 'flash-count'){
+    var want = Math.max(5, Math.min(50, parseInt(el.value, 10) || 20));
+    st.cards = (st.cardPool || st.cards).slice(0, want);
+    st.order = st.cards.map(function(_, k){ return k; });
+    st.i = 0; st.flipped = false; st.got = {}; st.missed = {};
+    lsSet('malaff_card_count', String(want));
+    nbCardRender(); return;
+  }
   if (act === 'flash-flip'){ st.flipped = !st.flipped; nbCardRender(); return; }
   if (act === 'flash-next' || act === 'flash-prev'){
     if (!st.order.length) return;
@@ -4487,6 +4603,7 @@ function nbAction(act, el, ev){
     st.audioIndex = -1; nbStopSpeak(); nbAudioRender(); return;
   }
   if (act === 'audio-play'){ nbSpeak(); return; }
+  if (act === 'audio-line'){ nbSpeakLine(parseInt(el.getAttribute('data-i'), 10) || 0); return; }
   if (act === 'audio-md'){
     var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
     var txt = ['# ملخص صوتي — ' + (state.data && state.data.title || ''), '',
@@ -4572,23 +4689,28 @@ function nbSlidesPdf(){
   }).catch(function(e){ showErr('فشل توليد الـPDF: ' + msgOf(e)); hideProgress(); });
 }
 
-/* ---------- browser speech playback (script only, not studio audio) ---------- */
+/* ---------- audio playback: a generated voice by default, the device voice as an option ----------
+   A browser voice is not a reliable engine: a phone or a bare Linux laptop often has no
+   Arabic voice installed, and speechSynthesis then says nothing at all without raising an
+   error — which is exactly what «الملخص الصوتي مش شغال» looks like from outside. So the
+   default engine generates the narration (the summary script goes to a TTS endpoint; the
+   document never leaves the page) and plays it through a plain Audio element, which works
+   on any device. The device voice stays available, is offered only when the device really
+   has one for the language, and its absence is said out loud instead of failing quietly. */
 var nbSpeakState = { on:false, i:0, token:0 };
-/* Browsers load their voices asynchronously: getVoices() is empty on the first
-   call, so the old code never saw the Arabic voice and read Arabic with the
-   default English one. Wait for the list, remember it, and let the reader pick. */
 var NB_VOICES = { list: [], ready: false };
+var NB_TTS = { el: null, token: 0 };
 
 function nbLoadVoices(cb){
   var ss = window.speechSynthesis;
-  if (!ss){ cb([]); return; }
+  if (!ss){ NB_VOICES.ready = true; cb([]); return; }
   var now = ss.getVoices();
   if (now && now.length){ NB_VOICES.list = now; NB_VOICES.ready = true; cb(now); return; }
   var done = false;
   function finish(){
     if (done) return;
     done = true;
-    var l = ss.getVoices() || [];
+    var l = (ss.getVoices && ss.getVoices()) || [];
     NB_VOICES.list = l; NB_VOICES.ready = true;
     cb(l);
   }
@@ -4628,111 +4750,150 @@ function nbSpeakBrowser(line, voice, done){
   if (voice){ u.voice = voice; u.lang = voice.lang; }
   else u.lang = 'ar';
   u.rate = 1; u.pitch = 1;
-  u.onend = function(){ done(); };
-  u.onerror = function(){ done(); };
-  ss.speak(u);
+  var ended = false;
+  function fin(){ if (ended) return; ended = true; done(); }
+  u.onend = fin;
+  u.onerror = fin;
+  /* a device voice that never starts must not stall the whole script */
+  setTimeout(fin, 3000 + line.length * 90);
+  try { ss.speak(u); } catch(e){ fin(); }
 }
 
-/* Online speech: the narration text goes to Google's public TTS endpoint (the
-   document itself never does). Off by default, and the panel says so. */
-var NB_ONLINE = { el: null, token: 0 };
-var NB_SILENCE = 'data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
-
-/* Browsers only allow sound after a real tap. The first tap anywhere on the
-   page starts and stops a silent clip on the one element we later reuse, which
-   unlocks it — otherwise the reader presses «تشغيل» and nothing happens. */
-function nbUnlockAudio(){
-  if (NB_ONLINE.el) return;
-  try {
-    var a = new Audio(NB_SILENCE);
-    a.volume = 0;
-    var pr = a.play();
-    if (pr && pr.then) pr.then(function(){ try { a.pause(); a.currentTime = 0; } catch(e){} }, function(){});
-    NB_ONLINE.el = a;
-  } catch(e){}
-}
+/* The generated voice: the narration text goes to Google's public TTS endpoint
+   (the document itself never does), and the audio plays in a plain element. */
 function nbOnlineUrl(text, lang){
   return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + (lang === 'en' ? 'en' : 'ar') +
     '&q=' + encodeURIComponent(text);
 }
-function nbSpeakOnline(line, lang, done){
+
+function nbTtsUrls(line, lang){
   var parts = [], cur = '';
   String(line).split(/\s+/).forEach(function(w){
     if ((cur + ' ' + w).trim().length > 180){ if (cur) parts.push(cur.trim()); cur = w; }
     else cur = (cur + ' ' + w).trim();
   });
   if (cur) parts.push(cur.trim());
-  var myToken = ++NB_ONLINE.token;
+  return parts.map(function(p){ return nbOnlineUrl(p, lang); });
+}
+
+function nbTtsPlay(urls, onEnd, onFail){
+  var myToken = ++NB_TTS.token;
+  var el = NB_TTS.el || (NB_TTS.el = new Audio());
+  el.preload = 'auto';
   var i = 0;
-  function next(){
-    if (myToken !== NB_ONLINE.token || i >= parts.length){ done(); return; }
-    var audio = NB_ONLINE.el || (NB_ONLINE.el = new Audio());
-    audio.onended = function(){ i++; next(); };
-    audio.onerror = function(){ i++; next(); };
-    audio.src = nbOnlineUrl(parts[i], lang);
-    var pr = audio.play();
-    if (pr && pr.catch) pr.catch(function(e){
-      var name = (e && e.name) || '';
-      if (i === 0){
-        NB_ONLINE.token++;
-        state.nb.speaking = false;
-        if (name === 'NotAllowedError'){
-          showErr('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني — أول ضغطة بتفتح الصوت.');
-        } else {
-          showErr('الصوت الأونلاين مش راضي يشتغل (' + (name || 'خطأ شبكة') + '). جرّب صوت المتصفح من القائمة، أو نزّل السكربت.');
-        }
-        nbAudioRender();
-      } else { i++; next(); }
+  function stop(msg){
+    if (myToken !== NB_TTS.token) return;
+    NB_TTS.token++;
+    onFail(msg);
+  }
+  el.onended = function(){
+    if (myToken !== NB_TTS.token) return;
+    i++;
+    if (i < urls.length) load(); else onEnd();
+  };
+  el.onerror = function(){ stop('الصوت المولَّد مش وصل من الشبكة.'); };
+  function load(){
+    if (myToken !== NB_TTS.token) return;
+    el.src = urls[i];
+    var p = el.play();
+    if (p && p.catch) p.catch(function(e){
+      var n = (e && e.name) || '';
+      if (n === 'NotAllowedError') stop('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني.');
+      else if (n === 'NotSupportedError') stop('المتصفح مش قادر يشغّل الصوت المولَّد. جرّب «صوت جهازك» أو نزّل السكربت.');
+      else stop('مش قادر أشغّل الصوت (' + (n || 'خطأ شبكة') + ').');
     });
   }
-  next();
+  load();
 }
 
 function nbStopSpeak(){
   nbSpeakState.on = false; nbSpeakState.token++;
-  NB_ONLINE.token++;
+  NB_TTS.token++;
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
-  try { if (NB_ONLINE.el) { NB_ONLINE.el.pause(); NB_ONLINE.el.removeAttribute('src'); } } catch(e){}
-  state.nb && (state.nb.speaking = false);
-  if (state.nb && $('nb-audio')) nbAudioRender();
+  try { if (NB_TTS.el) { NB_TTS.el.pause(); NB_TTS.el.removeAttribute('src'); } } catch(e){}
+  if (state.nb){ state.nb.speaking = false; state.nb.audioIndex = -1; }
+  nbAudioHighlight(-1);
+  nbPlayLabel(false);
+}
+
+function nbPlayLabel(on){
+  var btn = document.querySelector('[data-nb="audio-play"]');
+  if (btn) btn.textContent = on ? 'إيقاف' : 'تشغيل';
+}
+
+/* The panel is not rebuilt on every line: the highlight, the bar and the line
+   counter are updated in place, so the audio element is never disturbed. */
+function nbAudioHighlight(i){
+  var box = $('nb-audio');
+  if (!box) return;
+  var st = state.nb;
+  var a = st && st.audio ? ((st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat]) : null;
+  Array.prototype.forEach.call(box.querySelectorAll('.audio-line'), function(el, n){
+    if (n === i) el.classList.add('on'); else el.classList.remove('on');
+  });
+  var pos = $('nb-audio-pos'), bar = box.querySelector('#nb-audio-bar i');
+  if (pos && a){
+    pos.textContent = i >= 0
+      ? ('بيتشغّل: سطر ' + ar(i + 1) + ' من ' + ar(a.lines.length))
+      : ('جاهز · ' + ar(a.lines.length) + ' سطر · اضغط تشغيل');
+  }
+  if (bar && a) bar.style.width = (i >= 0 ? Math.round(((i + 1) / Math.max(1, a.lines.length)) * 100) : 0) + '%';
+}
+
+function nbSpeakLine(i){
+  var st = state.nb;
+  var lang = st.audioLang || 'ar';
+  var a = (st.audio[lang] || st.audio.ar)[st.audioFormat];
+  if (!a || !a.lines[i]) return;
+  if (st.speaking) nbStopSpeak();
+  st.audioError = '';
+  var engine = st.audioEngine || 'online';
+  var voice = nbVoiceFor(lang);
+  st.audioIndex = i; nbAudioHighlight(i);
+  function done(){ st.audioIndex = -1; nbAudioHighlight(-1); }
+  function fail(msg){ st.audioIndex = -1; st.audioError = msg; nbAudioHighlight(-1); nbAudioRender(); }
+  if (engine === 'device' && voice) nbSpeakBrowser(a.lines[i].text, voice, done);
+  else nbTtsPlay(nbTtsUrls(a.lines[i].text, lang), done, fail);
 }
 
 function nbSpeak(){
   var st = state.nb;
   if (st.speaking){ nbStopSpeak(); return; }
-  var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
-  if (!a.lines.length) return;
   var lang = st.audioLang || 'ar';
-  if (!NB_VOICES.ready){
-    /* the voice list has not arrived yet: load it, then let the reader press
-       play again — starting sound outside the click is blocked by the browser */
-    nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); });
-    showErr('المتصفح لسه بيحمّل الأصوات. دوس «تشغيل» تاني.');
-    return;
+  var a = (st.audio[lang] || st.audio.ar)[st.audioFormat];
+  if (!a || !a.lines.length) return;
+  var engine = st.audioEngine || 'online';
+  var voice = nbVoiceFor(lang);
+  if (engine === 'device' && !voice){
+    engine = 'online';
+    st.audioEngine = 'online';
+    lsSet('malaff_audio_engine', 'online');
+    st.audioError = 'مفيش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' على جهازك، فبنقرأ بالصوت المولَّد.';
   }
-  var chosen = nbVoiceFor(lang);
-  if (!st.onlineVoice && lang === 'ar' && !chosen){
-    st.onlineVoice = true;
-    lsSet('malaff_online_voice', '1');
-    showNotice('مفيش صوت عربي مثبّت على الجهاز، فبنقرأ بصوت أونلاين. النص اللي بيتبعت لجوجل هو ملخص الملف بس — الملف نفسه ما بيخرجش من جهازك.');
-  }
-  var useOnline = !!st.onlineVoice;
-  st.speaking = true; st.audioIndex = 0;
+  st.speaking = true;
   var myToken = ++nbSpeakState.token;
-  nbAudioRender();
-  /* everything below runs inside the click, so the browser lets the sound start */
-  function speakLine(i){
-    if (myToken !== nbSpeakState.token || i >= a.lines.length){
-      if (myToken === nbSpeakState.token){ st.speaking = false; st.audioIndex = -1; nbAudioRender(); }
-      return;
-    }
-    st.audioIndex = i; nbAudioRender();
-    var line = a.lines[i].text;
-    var next = function(){ speakLine(i + 1); };
-    if (useOnline) nbSpeakOnline(line, lang, next);
-    else nbSpeakBrowser(line, chosen, next);
+  nbPlayLabel(true);
+  function finish(){
+    if (myToken !== nbSpeakState.token) return;
+    st.speaking = false; st.audioIndex = -1;
+    nbAudioHighlight(-1); nbPlayLabel(false); nbAudioRender();
   }
-  speakLine(0);
+  function fail(msg){
+    if (myToken !== nbSpeakState.token) return;
+    st.speaking = false; st.audioIndex = -1; st.audioError = msg;
+    nbAudioHighlight(-1); nbPlayLabel(false); nbAudioRender();
+  }
+  function next(i){
+    if (myToken !== nbSpeakState.token) return;
+    if (i >= a.lines.length){ finish(); return; }
+    st.audioIndex = i; nbAudioHighlight(i);
+    if (engine === 'device'){
+      nbSpeakBrowser(a.lines[i].text, voice, function(){ next(i + 1); });
+    } else {
+      nbTtsPlay(nbTtsUrls(a.lines[i].text, lang), function(){ next(i + 1); }, fail);
+    }
+  }
+  next(0);
 }
 
 /* ---------- ask the document: extractive answers with a not-found state ---------- */
@@ -4768,24 +4929,36 @@ function nbQaTokens(s){
   return out;
 }
 
-function nbQaIndex(corpus){
-  var df = {}, rows = [];
+function nbQaIndex(corpus, doc){
+  var df = {}, rows = [], total = 0;
   corpus.forEach(function(s){
     var toks = nbQaTokens(s.text);
     var tf = {};
     toks.forEach(function(t){ tf[t] = (tf[t] || 0) + 1; });
-    rows.push({ s: s, tf: tf, len: toks.length });
+    /* the heading the sentence sits under is part of what the sentence is about:
+       «المواعيد» answers a question about a date even when the sentence has no
+       digit in it («بعد أسبوعين» is a date a reader recognises) */
+    var unit = doc && doc.units && doc.units[s.src - 1];
+    var title = unit ? nbNorm(unit.text || '').slice(0, 120) : '';
+    rows.push({ s: s, tf: tf, len: toks.length, title: title });
+    total += toks.length;
     Object.keys(tf).forEach(function(t){ df[t] = (df[t] || 0) + 1; });
   });
   var n = Math.max(1, rows.length);
   Object.keys(df).forEach(function(t){ df[t] = Math.log(1 + n / df[t]); });
-  return { rows: rows, idf: df };
+  return { rows: rows, idf: df, avgLen: Math.max(1, total / n) };
 }
 
-/* One clearly supported result by default. A date question answers with a date,
-   a count question with a figure; anything else is either ambiguous (two equally
-   good candidates, said out loud) or kept out and listed separately as related.
-   Terms the document never uses are reported instead of being quietly ignored. */
+/* Answering is ranking, not pattern matching: a real BM25 score over the
+   document's own sentences, plus the three things a reader's question carries
+   that a bag of words loses — a phrase («موعد المتابعة»), a figure («١٥ يناير»),
+   and the heading the sentence sits under. The intent of the question nudges the
+   ranking instead of filtering it: filtering out sentences without a digit is
+   what made «امتى موعد المتابعة؟» answer with a different date entirely. */
+/* What kind of answer the question is asking for. This only nudges the ranking:
+   it never removes a sentence from the pool, because the best answer to «امتى
+   موعد المتابعة؟» may be «بعد أسبوعين» — a date a reader reads as a date and a
+   regular expression does not. */
 var NB_MONTHS = /(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر|january|february|march|april|may|june|july|august|september|october|november|december)/i;
 
 function nbHasDate(t){ return /[0-9\u0660-\u0669]/.test(t) && NB_MONTHS.test(t); }
@@ -4800,67 +4973,78 @@ function nbAskIntent(q){
 
 function nbAnswer(index, question){
   var terms = nbQaTokens(question);
-  if (!terms.length) return { kind:'empty', terms: [] };
+  if (!terms.length) return { kind:'emptyq', terms: [] };
   var vocab = {};
   index.rows.forEach(function(r){ Object.keys(r.tf).forEach(function(t){ vocab[t] = 1; }); });
-  var missing = terms.filter(function(t){
-    if (t.length < 5) return false;
-    if (NB_QA_STOP.indexOf(t) > -1) return false;
-    if (vocab[t]) return false;
-    return !Object.keys(vocab).some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); });
-  }).slice(0, 2);
+  var vocabArr = Object.keys(vocab);
+  function known(t){
+    if (vocab[t]) return true;
+    return vocabArr.some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); });
+  }
+  var missing = terms.filter(function(t){ return t.length >= 5 && !known(t); }).slice(0, 2);
 
-  /* two words that sit next to each other in the question and again in the
-     sentence are a phrase, not two loose hits: «موعد التسليم» beats a sentence
-     that merely says «موعد» somewhere else */
   var qWords = nbNorm(question).replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/)
     .filter(function(w){ return w.length > 2 && NB_QA_STOP.indexOf(w) < 0; });
-  var vocabArr = Object.keys(vocab);
+  var qPhrases = [];
+  for (var k = 0; k + 1 < qWords.length; k++) qPhrases.push(qWords[k] + ' ' + qWords[k + 1]);
+  var qFigures = nbNorm(question).match(/[0-9\u0660-\u0669]+/g) || [];
+
+  var intent = nbAskIntent(question);
+  var avg = index.avgLen || 1, K1 = 1.2, B = 0.75;
   var scored = index.rows.map(function(r){
     var score = 0, hit = 0;
     terms.forEach(function(t){
-      if (r.tf[t]){ score += (index.idf[t] || 1) * (1 + Math.log(r.tf[t])); hit++; }
-      else if (vocabArr.some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); })) score += 0.4;
+      var f = r.tf[t];
+      if (f){ score += (index.idf[t] || 1) * (f * (K1 + 1)) / (f + K1 * (1 - B + B * r.len / avg)); hit++; }
+      else if (known(t)) score += 0.35 * (index.idf[t] || 1);
     });
-    if (hit){
-      for (var k = 0; k + 1 < qWords.length; k++){
-        if (r.s.key && r.s.key.indexOf(qWords[k] + ' ' + qWords[k + 1]) > -1) score += 1.2;
-      }
+    var key = r.s.key || '';
+    if (qFigures.length){
+      qFigures.forEach(function(fg){ if (key.indexOf(nbNorm(fg)) > -1) score += 2.4; });
     }
-    return { s: r.s, score: score / Math.sqrt(Math.max(1, r.len)), hit: hit };
+    if (!hit && !qFigures.length) return { s: r.s, score: 0, hit: 0 };
+    qPhrases.forEach(function(p){ if (key.indexOf(p) > -1) score += 1.6; });
+    if (r.title){
+      terms.forEach(function(t){ if (r.title.indexOf(t) > -1) score += 0.5; });
+    }
+    if (intent === 'date' && nbHasDate(r.s.text)) score += 0.9;
+    if (intent === 'count' && nbHasFigure(r.s.text)) score += 0.9;
+    return { s: r.s, score: score, hit: hit };
   }).filter(function(x){ return x.score > 0; });
   scored.sort(function(a, b){ return b.score - a.score; });
 
-  var intent = nbAskIntent(question);
   var pool = scored;
 
-  /* A question about rules or figures asks for a kind of statement, so the pool
-     is the document's rule-shaped (or figure-carrying) sentences — even when the
-     file never uses the question's own word for them. */
+  /* A question about rules or figures asks for a kind of statement, so those
+     sentences are pulled to the front — but the score still decides which of
+     them comes first, so the ranking is never thrown away. */
   if (intent === 'list' && /(قواعد|تحذير|محاذير|ممنوع)/.test(question)){
-    var rl = index.rows.filter(function(r){
-      var t = nbStripMarker(r.s.text);
-      return /^(لا |لا\u00a0|ممنوع|تأكد|احرص|راجع|استخدم|يجب|لازم|تُراع|يراع|ممنوع)/.test(t);
-    }).slice(0, 6).map(function(r){ return { s: r.s, score: 1, hit: 1 }; });
-    if (rl.length){ pool = rl; missing = []; }
+    /* the file may never use the word «قواعد»: the rule-shaped sentences are the
+       answer, so they are found by their shape and not by the question's word */
+    var rl = scored.filter(function(x){
+      var t = nbStripMarker(x.s.text);
+      return /^(لا |لا\u00a0|ممنوع|تأكد|احرص|راجع|استخدم|يجب|لازم|تُراع|يراع)/.test(t);
+    });
+    if (rl.length < 2){
+      rl = index.rows.filter(function(r){
+        var t = nbStripMarker(r.s.text);
+        return /^(لا |لا\u00a0|ممنوع|تأكد|احرص|راجع|استخدم|يجب|لازم|تُراع|يراع)/.test(t);
+      }).slice(0, 6).map(function(r){ return { s: r.s, score: 3, hit: 1 }; });
+    }
+    if (rl.length >= 2){ pool = rl; missing = []; }
   } else if (intent === 'list' && /(أرقام|ارقام|مبالغ)/.test(question)){
-    var fg = index.rows.filter(function(r){ return nbHasFigure(r.s.text); })
-      .slice(0, 6).map(function(r){ return { s: r.s, score: 1, hit: 1 }; });
-    if (fg.length){ pool = fg; missing = []; }
+    var fg2 = scored.filter(function(x){ return nbHasFigure(x.s.text); });
+    if (fg2.length < 2){
+      fg2 = index.rows.filter(function(r){ return nbHasFigure(r.s.text); })
+        .slice(0, 6).map(function(r){ return { s: r.s, score: 3, hit: 1 }; });
+    }
+    if (fg2.length >= 2){ pool = fg2; missing = []; }
   }
 
   var best = pool[0];
-  if (!best || best.hit < 1 || best.score < 0.16){
+  if (!best || best.hit < 1 || best.score < 0.8){
     return { kind:'none', terms: terms, missing: missing,
       closest: scored.slice(0, 3).map(function(x){ return { text: x.s.text, src: x.s.src, quote: x.s.text }; }) };
-  }
-
-  if (intent === 'date'){
-    var d = scored.filter(function(x){ return nbHasDate(x.s.text); });
-    if (d.length) pool = d;
-  } else if (intent === 'count'){
-    var f = scored.filter(function(x){ return nbHasFigure(x.s.text); });
-    if (f.length) pool = f;
   }
 
   var top = pool[0];
@@ -4884,17 +5068,20 @@ function nbAnswer(index, question){
       ambiguous = true;
       push(parts, second);
     } else if (second && second.score >= top.score * 0.7 && second.s.src !== top.s.src){
-      /* the same answer restated on another page: show both, they support it */
       push(parts, second);
     }
   }
-  pool.slice(0, 8).forEach(function(x){
-    if (related.length < 2 && parts.length && normKey(x.s.text) !== normKey(parts[0].text) && !seen[normKey(x.s.text)]){
-      push(related, x);
-    }
-  });
-
-  return { kind:'answer', parts: parts, related: related, terms: terms, missing: missing, ambiguous: ambiguous, intent: intent };
+  /* a confident hit is stated plainly; a stretch says so, and only then */
+  var weak = top.score < 2.2;
+  if (weak){
+    pool.slice(0, 8).forEach(function(x){
+      if (related.length < 2 && parts.length && normKey(x.s.text) !== normKey(parts[0].text) && !seen[normKey(x.s.text)]){
+        push(related, x);
+      }
+    });
+  }
+  return { kind:'answer', parts: parts, related: related, terms: terms,
+    missing: weak ? missing : [], ambiguous: ambiguous, intent: intent, weak: weak, score: Math.round(top.score * 10) / 10 };
 }
 
 function nbQaRender(){
@@ -4940,6 +5127,10 @@ function nbQaRender(){
     }
     if (r.kind === 'empty'){
       return '<div class="qa-entry none">' + head + '<div class="qa-a"><div class="qa-tag">اكتب سؤال الأول</div></div></div>';
+    }
+    if (r.kind === 'emptyq'){
+      return '<div class="qa-entry none">' + head + '<div class="qa-a"><div class="qa-tag">السؤال مفيهوش كلمة من الملف</div>' +
+        '<p>جرّب كلمة أو اتنين من الملف نفسه — زي اسم حاجة فيه أو رقم أو تاريخ.</p></div></div>';
     }
     if (r.kind === 'none' && r.ai){
       return '<div class="qa-entry none">' + head + '<div class="qa-a"><div class="qa-tag">مش موجود في الملف</div>' + warn +
@@ -5033,7 +5224,12 @@ function nbAsk(question){
   st.qa.push(entry);
   /* the file answers immediately; the model only refines it, so the reader
      never sits in front of an empty box waiting for a network round trip */
-  entry.res = nbAnswer(st.qaIndex, question);
+  try {
+    entry.res = nbAnswer(st.qaIndex, question);
+  } catch(err){
+    entry.res = { kind:'none', terms: [], closest: [] };
+    entry.warn = 'حصل خطأ في البحث جوه الملف (' + msgOf(err) + ').';
+  }
   entry.pending = !!key;
   nbQaRender();
   if (key){
@@ -5067,10 +5263,10 @@ function nbBuildAll(doc, d){
   var reports = nbBuildReports(doc, d, corpus);
   /* a long document earns more cards and more questions: the cap is a
      readability floor, not a ceiling on what the file has to say */
-  var big = doc.units.length > 20;
-  var cardCap = Math.max(40, Math.min(240, doc.units.length * 3));
-  var cards = nbBuildCards(doc, d, corpus, cardCap);
-  var quiz = nbQuizItems(doc, d, corpus, big ? 12 : 8);
+  var cardPool = nbBuildCards(doc, d, corpus, 50);
+  var cardWant = Math.min(cardPool.length, Math.max(5, parseInt(lsGet('malaff_card_count') || '20', 10) || 20));
+  var cards = cardPool.slice(0, cardWant);
+  var quiz = nbQuizItems(doc, d, corpus, 20);
   var table = nbTableRows(doc, d, corpus);
   var slides = nbBuildSlides(doc, d, corpus);
   var videoScenes = slides.slice(0, 12).map(function(sl){
@@ -5095,7 +5291,8 @@ function nbBuildAll(doc, d){
   cards.forEach(function(c){ add({ text: c.back, src: c.src, quote: c.quote, ok: true }); });
   nbTableFacts(doc).forEach(function(r){ add({ text: r.context + ' — ' + r.value, src: r.src, quote: r.quote, ok: true, table: true }); });
   quiz.forEach(function(q){ add({ text: q.explain.text, src: q.explain.src, quote: q.explain.quote, ok: true }); });
-  return { doc: doc, corpus: corpus, reports: reports, cards: cards, quiz: quiz, table: table,
+  return { doc: doc, corpus: corpus, reports: reports, cards: cards, cardPool: cardPool, cardWant: cardWant,
+    quiz: quiz, table: table,
     slides: slides, audio: audio, claims: claims, videoScenes: videoScenes };
 }
 
@@ -5382,7 +5579,6 @@ $('reset').addEventListener('click', function(){
   renderPlaceholder('المخرجات هتظهر هنا بعد ما ترفع ملف.', 'PDF أو Word أو PowerPoint — ومن غير مفتاح كمان.');
 });
 
-document.addEventListener('pointerdown', nbUnlockAudio, { capture: true, once: true });
 document.addEventListener('click', function(e){
   var el = e.target.closest ? e.target.closest('[data-nb]') : null;
   if (!el || el.getAttribute('data-nb') === 'slide-toggle') return;
@@ -5391,18 +5587,15 @@ document.addEventListener('click', function(e){
 document.addEventListener('change', function(e){
   var el = e.target.closest ? e.target.closest('[data-nb="slide-toggle"]') : null;
   if (el){ nbAction('slide-toggle', el, e); return; }
-  var on = e.target.closest ? e.target.closest('[data-nb="audio-online"]') : null;
-  if (on && state.nb){
-    state.nb.onlineVoice = !!on.checked;
-    lsSet('malaff_online_voice', on.checked ? '1' : '0');
+  var fc = e.target.closest ? e.target.closest('[data-nb="flash-count"]') : null;
+  if (fc){ nbAction('flash-count', fc, e); return; }
+  var eng = e.target.closest ? e.target.closest('[data-nb="audio-engine"]') : null;
+  if (eng && state.nb){
     if (state.nb.speaking) nbStopSpeak();
-    return;
-  }
-  var v = e.target.closest ? e.target.closest('[data-nb="audio-voice"]') : null;
-  if (v && state.nb && v.value){
-    lsSet('malaff_voice_' + (state.nb.audioLang || 'ar'), v.value);
-    if (state.nb.speaking) nbStopSpeak();
-    showNotice('الصوت اتغيّر. دوس تشغيل تاني.');
+    state.nb.audioEngine = eng.value === 'device' ? 'device' : 'online';
+    state.nb.audioError = '';
+    lsSet('malaff_audio_engine', state.nb.audioEngine);
+    nbAudioRender();
   }
 });
 document.addEventListener('keydown', function(e){
