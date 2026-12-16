@@ -534,40 +534,46 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .hint-in{color:var(--ink-3)}
 
 /* slides */
-.slide-in.has-img{display:grid;grid-template-columns:1.25fr .85fr;gap:18px;align-items:start}
+.slide-in.has-img{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:start}
+.slide-in.has-photo{grid-template-columns:1.06fr .94fr}
 .slide-img{border-radius:10px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.14);max-height:330px}
 .slide-img img{display:block;width:100%;height:auto}
-.slide-web{margin:12px 0 0;display:flex;gap:10px;align-items:flex-start}
-.slide-web img{width:150px;height:auto;border-radius:8px;border:1px solid rgba(255,255,255,.16);display:block;flex:0 0 auto}
-.slide-credit{font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.78);max-width:290px}
-.slide-credit b{color:rgba(255,255,255,.92);font-weight:700}
-.slide-credit a{color:rgba(255,255,255,.82);text-decoration:underline}
+.slide-media{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* a picture on a slide has to be big enough to read as a picture, or the slide
+   stays a text slide: no 150px thumbnails pretending to be the visual */
+.slide-web{margin:0;border-radius:10px;overflow:hidden;background:#0b0f0c;border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column}
+.slide-web:empty{display:none}
+.slide-web img{display:block;width:100%;height:238px;object-fit:cover}
+.slide-credit{padding:8px 10px 9px;background:rgba(0,0,0,.5);font-size:10.5px;line-height:1.65;color:rgba(255,255,255,.86)}
+.slide-credit b{color:rgba(255,255,255,.95);font-weight:700}
+.slide-credit a{display:block;margin-top:4px;font-size:10px;line-height:1.55;color:#cfe0c9;text-decoration:underline;
+  overflow-wrap:anywhere;word-break:break-word}
+.slide-in.has-photo .slide-img{display:none}
 .slide{box-shadow:0 1px 4px rgba(20,20,20,.10)}
-
-/* a slide on a phone: 16:9 at 360px cannot hold a 31px title, so the box grows
-   with its text and the page image moves under it instead of beside it */
-@media (max-width: 640px){
-  .slide{aspect-ratio:auto;min-height:0}
-  .slide-in{padding:18px 16px 34px}
-  .slide-in.has-img{grid-template-columns:1fr;gap:12px;align-items:start}
-  .slide-img{max-height:190px;order:2;display:flex;justify-content:center;align-items:flex-start;background:#fff}
-  .slide-img img{width:auto;max-width:100%;max-height:188px}
-  .slide h3{font-size:21px;margin:0 0 10px}
-  .slide-title h3{font-size:26px}
-  .slide ul{font-size:14px;line-height:1.7}
-  .slide ul li{margin:0 0 8px;padding-inline-start:16px}
-  .slide ul li:before{top:8px;width:7px;height:7px}
-  .slide-kicker{font-size:11px}
-  .slide-sub{font-size:12px}
-  .slide-web{margin:10px 0 0}
-  .slide-web img{width:92px}
-  .slide-credit{font-size:9.5px;max-width:190px}
-  .slide-foot,.slide-no{font-size:9.5px;bottom:9px}
-}
 
 /* video */
 .video-bar{background:#ece9e2}
 .video-canvas{border-color:var(--line)}
+
+/* the deck on a phone: a fixed 16:9 box cannot hold 31px type, so the slide
+   grows with its words and the pictures sit under them */
+@media (max-width: 560px){
+  .slide{aspect-ratio:auto;min-height:0}
+  .slide-in{padding:16px 14px 10px;height:auto;justify-content:flex-start}
+  .slide-kicker{font-size:10px;margin:0 0 6px}
+  .slide h3{font-size:19px;margin:0 0 10px;line-height:1.5}
+  .slide ul{font-size:13px;line-height:1.7}
+  .slide ul li{margin:0 0 8px;padding-inline-start:16px}
+  .slide ul li:before{width:6px;height:6px;top:8px}
+  .slide-sub{font-size:12px}
+  .slide-title h3{font-size:24px}
+  .slide-in.has-img,.slide-in.has-photo{grid-template-columns:1fr;gap:12px}
+  .slide-img{max-height:240px}
+  .slide-web img{height:172px}
+  .slide-credit{font-size:10px}
+  .slide-foot,.slide-no{position:static;display:inline-block;margin:10px 14px 12px;font-size:10px;
+    max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 
 /* rail on a narrow screen: a drawer you open from the header */
 @media (max-width: 900px){
@@ -1512,7 +1518,14 @@ function localStructure(doc){
       if (cleanText((u.title || '') + ' ' + (u.text || '')).length < 8) continue;
       var lines = String(u.text || '').split('\n');
       var a = (n === from && fromLine >= 0) ? fromLine + 1 : 0;
-      var b = (n === to && toLine >= 0) ? toLine - 1 : lines.length - 1;
+      var b;
+      if (n === to && to !== from){
+        /* the next heading opens this unit: nothing here belongs to this section,
+           and when that heading is the unit's own title there is no line to cut at */
+        b = toLine >= 0 ? toLine - 1 : -1;
+      } else {
+        b = lines.length - 1;
+      }
       if (b < a) continue;
       covered[n] = 1;
       nbSubstantive(lines.slice(a, b + 1).join('\n'), 16, 18).forEach(function(x){
@@ -3828,9 +3841,13 @@ function nbVideoRender(){
       '</div></div>' +
     '<canvas id="nb-video-canvas" class="video-canvas" width="1280" height="720"></canvas>' +
     '<div class="video-bar"><i id="nb-video-prog" style="width:' + (st.videoProgress || 0) + '%"></i></div>' +
-    '<p class="nbx-note">الفيديو بيسجل المشاهد بالكلام مكتوب جواه، من غير تعليق صوتي — السكربت الصوتي موجود في القسم اللي فوق، وتقدر تشغّله وأنت بتتفرج. التسجيل بياخد وقت الفيديو نفسه، سيب التاب مفتوح.</p>';
+    '<p class="nbx-note" id="nb-video-note">كل مشهد فيه صورة: صورة الويب اللي على الشريحة لو موجودة، وإلا صفحة الملف اللي الكلام منها — والمصدر مكتوب على الفيديو زي ما هو على الشريحة. من غير تعليق صوتي — السكربت الصوتي في القسم اللي فوق. التسجيل بياخد وقت الفيديو نفسه، سيب التاب مفتوح.</p>';
   var cv = $('nb-video-canvas');
   if (cv && scenes.length) nbVideoDraw(cv.getContext('2d'), scenes[0], 0, 0, scenes.length, st);
+  if (scenes.length && !st.videoRecording) nbVideoPrepare().then(function(){
+    var c2 = $('nb-video-canvas');
+    if (c2 && !st.videoRecording) nbVideoDraw(c2.getContext('2d'), scenes[0], 0, 0, scenes.length, st);
+  });
 }
 
 function nbWrap(ctx, text, maxW){
@@ -3843,41 +3860,145 @@ function nbWrap(ctx, text, maxW){
   return lines;
 }
 
+function nbRoundRect(ctx, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function nbLoadImg(src){
+  return new Promise(function(ok){
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function(){ ok(im); };
+    im.onerror = function(){ ok(null); };
+    im.src = src;
+  });
+}
+
+/* the frames need their pictures before the recorder starts: the same photo the
+   slide uses, else the page the words came from */
+function nbVideoPrepare(){
+  var st = state.nb, scenes = st.videoScenes || [];
+  st.videoImgs = st.videoImgs || {};
+  return Promise.all(scenes.map(function(sc, i){
+    if (st.videoImgs[i]) return null;
+    var photoP = sc.web ? nbWebImage(sc.web) : Promise.resolve(null);
+    var pageP = sc.page ? nbPageImage(sc.page) : Promise.resolve('');
+    return Promise.all([photoP, pageP]).then(function(r){
+      var ph = r[0], pg = r[1];
+      var src = (ph && ph.src) || pg || '';
+      if (!src) return null;
+      return nbLoadImg(src).then(function(im){
+        if (!im) return null;
+        st.videoImgs[i] = {
+          img: im, photo: !!ph,
+          credit: ph ? ('المصدر: Wikimedia Commons' + (ph.credit ? ' · ' + ph.credit : '') + (ph.lic ? ' · ' + ph.lic : '')) : ('صفحة ' + ar(sc.page)),
+          link: ph && ph.page ? String(ph.page).replace(/^https?:\/\//, '') : ''
+        };
+      });
+    });
+  }));
+}
+
 function nbVideoDraw(ctx, scene, local, index, total, st){
-  var W = 1280, H = 720, x = W - 84, maxW = W - 300;
+  var W = 1280, H = 720;
   var theme = SLIDE_THEMES[index % SLIDE_THEMES.length];
+  var shot = ((st && st.videoImgs) || {})[index];
+  var hasShot = !!(shot && shot.img);
+
   var g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#0d120e'); g.addColorStop(0.55, '#111a13'); g.addColorStop(1, '#0a0e0b');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  var rg = ctx.createRadialGradient(W * 0.82, H * 0.12, 40, W * 0.82, H * 0.12, 700);
-  rg.addColorStop(0, tint(theme, 0.32)); rg.addColorStop(1, tint(theme, 0));
+  var rg = ctx.createRadialGradient(W * 0.9, H * 0.1, 30, W * 0.9, H * 0.1, 820);
+  rg.addColorStop(0, tint(theme, 0.36)); rg.addColorStop(1, tint(theme, 0));
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(246,241,227,.05)';
+  for (var dx = 36; dx < W; dx += 46) for (var dy = 36; dy < H; dy += 46) ctx.fillRect(dx, dy, 2, 2);
   ctx.fillStyle = theme; ctx.fillRect(W - 12, 0, 12, H);
+
+  if (hasShot){
+    var im = shot.img, cardX = 64, cardY = 90, cardW = 452, cardH = 528;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    var zoom = 1.06 - 0.06 * Math.min(1, local);
+    var sc = (shot.photo ? Math.max(cardW / iw, cardH / ih) : Math.min(cardW / iw, cardH / ih)) * zoom;
+    var dw = iw * sc, dh = ih * sc;
+    ctx.save();
+    nbRoundRect(ctx, cardX, cardY, cardW, cardH, 20); ctx.clip();
+    ctx.fillStyle = shot.photo ? '#0b0f0c' : '#f6f3ec';
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.drawImage(im, cardX + (cardW - dw) / 2, cardY + (cardH - dh) / 2, dw, dh);
+    var capH = 112;
+    var cg = ctx.createLinearGradient(0, cardY + cardH - capH, 0, cardY + cardH);
+    cg.addColorStop(0, 'rgba(8,12,9,0)'); cg.addColorStop(1, 'rgba(8,12,9,.96)');
+    ctx.fillStyle = cg; ctx.fillRect(cardX, cardY + cardH - capH, cardW, capH);
+    ctx.restore();
+    ctx.save();
+    nbRoundRect(ctx, cardX, cardY, cardW, cardH, 20);
+    ctx.strokeStyle = 'rgba(246,241,227,.22)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '400 15px "Noto Sans Arabic", sans-serif';
+    var creditLines = nbWrap(ctx, shot.credit || '', cardW - 32).slice(0, 2);
+    ctx.font = '400 12.5px "Noto Sans Arabic", sans-serif';
+    var linkLines = shot.link ? nbWrap(ctx, shot.link, cardW - 32).slice(0, 2) : [];
+    var ly = cardY + cardH - 18;
+    for (var li = linkLines.length - 1; li >= 0; li--){ ctx.fillStyle = 'rgba(200,214,196,.78)'; ctx.fillText(linkLines[li], cardX + cardW - 16, ly); ly -= 18; }
+    ctx.font = '400 15px "Noto Sans Arabic", sans-serif';
+    for (var ci = creditLines.length - 1; ci >= 0; ci--){ ctx.fillStyle = 'rgba(246,241,227,.9)'; ctx.fillText(creditLines[ci], cardX + cardW - 16, ly); ly -= 22; }
+  } else {
+    /* no picture for this scene: a panel with the scene number, so the frame
+       still has a shape to look at instead of a bare wall of text */
+    var pX = 64, pY = 90, pW = 452, pH = 528;
+    ctx.save();
+    nbRoundRect(ctx, pX, pY, pW, pH, 20);
+    ctx.fillStyle = tint(theme, 0.1); ctx.fill();
+    ctx.strokeStyle = tint(theme, 0.34); ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = tint(theme, 0.62);
+    ctx.font = '700 210px "Noto Kufi Arabic", sans-serif';
+    ctx.fillText(ar(index + 1), pX + pW / 2, pY + pH / 2 - 26);
+    ctx.fillStyle = 'rgba(246,241,227,.5)';
+    ctx.font = '400 24px "Noto Sans Arabic", sans-serif';
+    ctx.fillText('مشهد ' + ar(index + 1) + ' من ' + ar(total), pX + pW / 2, pY + pH - 62);
+    ctx.fillStyle = tint(theme, 0.5);
+    ctx.fillRect(pX + pW / 2 - 40, pY + pH - 104, 80, 3);
+  }
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
 
+  var x = W - 84, maxW = hasShot ? 620 : W - 300;
   var kicker = (scene.kicker && normKey(scene.kicker) !== normKey(scene.title)) ? nbClip(scene.kicker, 60) : '';
-  var titleSize = scene.kind === 'title' ? 62 : 46;
-  var titleLH = scene.kind === 'title' ? 78 : 62;
+  var titleSize = scene.kind === 'title' ? 60 : 44;
+  var titleLH = scene.kind === 'title' ? 76 : 60;
   ctx.font = '700 ' + titleSize + 'px "Noto Kufi Arabic", sans-serif';
   var titleLines = nbWrap(ctx, scene.title, maxW).slice(0, 3);
-  ctx.font = '400 27px "Noto Sans Arabic", sans-serif';
+  ctx.font = '400 26px "Noto Sans Arabic", sans-serif';
   var bullets = (scene.bullets || []).slice(0, 4).map(function(b){
-    return { text: b, lines: nbWrap(ctx, b, maxW).slice(0, 3) };
+    return { text: b, lines: nbWrap(ctx, b, maxW - 34).slice(0, 3) };
   });
-  var h = (kicker ? 40 : 0) + titleLines.length * titleLH + (scene.sub ? 46 : 0) + (bullets.length ? 22 : 0);
-  bullets.forEach(function(b){ h += b.lines.length * 38 + 18; });
-  var y = Math.max(150, Math.round((H - h) / 2) + 40);
+  var h = (kicker ? 46 : 0) + titleLines.length * titleLH + (scene.sub ? 44 : 0) + (bullets.length ? 20 : 0);
+  bullets.forEach(function(b){ h += b.lines.length * 36 + 16; });
+  var y = Math.max(134, Math.round((H - h) / 2) + 26);
   var appear = Math.min(1, local / 0.18);
   ctx.globalAlpha = appear;
 
   if (kicker){
+    ctx.font = '700 21px "Noto Kufi Arabic", sans-serif';
+    var kw = ctx.measureText(kicker).width;
+    ctx.fillStyle = tint(theme, 0.2);
+    nbRoundRect(ctx, x - kw - 18, y - 30, kw + 30, 40, 20); ctx.fill();
     ctx.fillStyle = theme;
-    ctx.font = '700 22px "Noto Kufi Arabic", sans-serif';
-    ctx.fillText(kicker, x, y);
-    y += 40;
+    ctx.fillText(kicker, x - 4, y);
+    y += 46;
   }
   ctx.fillStyle = '#f6f1e3';
   ctx.font = '700 ' + titleSize + 'px "Noto Kufi Arabic", sans-serif';
@@ -3885,10 +4006,10 @@ function nbVideoDraw(ctx, scene, local, index, total, st){
   if (scene.sub){
     ctx.fillStyle = 'rgba(246,241,227,.62)';
     ctx.font = '400 24px "Noto Sans Arabic", sans-serif';
-    ctx.fillText(nbClip(scene.sub, 90), x, y + 4);
-    y += 46;
+    ctx.fillText(nbClip(scene.sub, 90), x, y + 2);
+    y += 44;
   }
-  if (bullets.length) y += 22;
+  if (bullets.length) y += 20;
   bullets.forEach(function(b, i){
     var a = Math.min(1, Math.max(0, (local - 0.14 - i * 0.09) / 0.12));
     if (a <= 0) return;
@@ -3896,18 +4017,23 @@ function nbVideoDraw(ctx, scene, local, index, total, st){
     ctx.fillStyle = theme;
     ctx.fillRect(x + 6, y - 16, 10, 10);
     ctx.fillStyle = '#e9e4d6';
-    ctx.font = '400 27px "Noto Sans Arabic", sans-serif';
-    b.lines.forEach(function(l, k){ ctx.fillText(l, x - 26, y + k * 38); });
-    y += b.lines.length * 38 + 18;
+    ctx.font = '400 26px "Noto Sans Arabic", sans-serif';
+    b.lines.forEach(function(l, k){ ctx.fillText(l, x - 26, y + k * 36); });
+    y += b.lines.length * 36 + 16;
     ctx.globalAlpha = appear;
   });
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = 'rgba(246,241,227,.45)';
   ctx.font = '400 18px "Noto Sans Arabic", sans-serif';
-  ctx.fillText(nbClip(state.name || '', 46), x, H - 40);
+  ctx.fillText(nbClip(state.name || '', 46), x, H - 46);
   ctx.textAlign = 'left';
-  ctx.fillText(ar(index + 1) + ' / ' + ar(total), 84, H - 40);
+  ctx.fillText(ar(index + 1) + ' / ' + ar(total), 84, H - 46);
+  var pw = W - 168;
+  ctx.fillStyle = 'rgba(246,241,227,.16)';
+  nbRoundRect(ctx, 84, H - 28, pw, 6, 3); ctx.fill();
+  ctx.fillStyle = theme;
+  nbRoundRect(ctx, 84, H - 28, Math.max(6, pw * Math.min(1, (index + Math.min(1, local)) / total)), 6, 3); ctx.fill();
   ctx.textAlign = 'right';
 }
 
@@ -3919,6 +4045,16 @@ function nbVideoStart(){
   }
   var canvas = $('nb-video-canvas');
   if (!canvas || !(st.videoScenes || []).length || st.videoRecording) return;
+  if (st.videoStarting) return;
+  st.videoStarting = true;
+  var note = $('nb-video-note');
+  if (note) note.textContent = 'بجهّز صور المشاهد…';
+  nbVideoPrepare().then(function(){ st.videoStarting = false; nbVideoRecord(canvas); },
+    function(){ st.videoStarting = false; nbVideoRecord(canvas); });
+}
+
+function nbVideoRecord(canvas){
+  var st = state.nb;
   var ctx = canvas.getContext('2d');
   var scenes = st.videoScenes;
   var mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function(m){
@@ -4138,7 +4274,9 @@ function nbFillWebImgs(){
       el.innerHTML = '<img alt="" crossorigin="anonymous" src="' + w.src + '">' +
         '<div class="slide-credit"><b>المصدر: Wikimedia Commons</b>' +
         (w.credit ? ' · ' + esc(w.credit) : '') + (w.lic ? ' · ' + esc(w.lic) : '') +
-        (w.page ? '<br><a href="' + esc(w.page) + '" target="_blank" rel="noopener">' + esc(w.page.replace(/^https?:\/\//, '').slice(0, 52)) + '</a>' : '') + '</div>';
+        (w.page ? '<a href="' + esc(w.page) + '" target="_blank" rel="noopener">' + esc(w.page.replace(/^https?:\/\//, '')) + '</a>' : '') + '</div>';
+      var inn = el.parentNode ? el.parentNode.parentNode : null;
+      if (inn && inn.classList && inn.classList.contains('slide-in')) inn.classList.add('has-photo');
     });
   });
 }
@@ -4159,15 +4297,17 @@ function nbSlideHtml(s, cls){
   if (s.kind === 'title') style = '--acc:' + theme + ';background:radial-gradient(120% 130% at 80% 10%,' + mixHex(theme, '#0d120e', 0.3) + ' 0%,#0d120e 60%,#0a0e0b 100%)';
   if (s.kind === 'close') style = '--acc:' + theme + ';background:linear-gradient(140deg,' + mixHex(theme, '#101610', 0.26) + ' 0%,#101610 70%)';
   return '<div class="slide ' + (cls || '') + ' slide-' + s.kind + '" style="' + style + '">' +
-    '<div class="slide-in' + (s.page ? ' has-img' : '') + '">' +
+    '<div class="slide-in' + ((s.page || s.web) ? ' has-img' : '') + '">' +
       '<div class="slide-txt">' +
-        (s.kicker ? '<div class="slide-kicker">' + esc(nbClip(s.kicker, 60)) + '</div>' : '') +
+        (s.kicker && normKey(s.kicker) !== normKey(s.title) ? '<div class="slide-kicker">' + esc(nbClip(s.kicker, 60)) + '</div>' : '') +
         '<h3>' + esc(nbClip(s.title, 90)) + '</h3>' +
         (s.sub ? '<p class="slide-sub">' + esc(s.sub) + '</p>' : '') +
         (bullets ? '<ul>' + bullets + '</ul>' : '') +
-        (s.web ? '<div class="slide-web" data-terms="' + esc(s.web) + '"></div>' : '') +
       '</div>' +
-      (s.page ? '<div class="slide-img" data-page="' + s.page + '"></div>' : '') +
+      ((s.page || s.web) ? '<div class="slide-media">' +
+        (s.web ? '<figure class="slide-web" data-terms="' + esc(s.web) + '"></figure>' : '') +
+        (s.page ? '<div class="slide-img" data-page="' + s.page + '"></div>' : '') +
+      '</div>' : '') +
     '</div>' +
     '<div class="slide-foot">' + esc(nbClip(state.name, 40)) + '</div>' +
     '<div class="slide-no">' + ar((s.id || 0) + 1) + ' / ' + ar((state.nb && state.nb.slides ? state.nb.slides.length : 0)) + '</div>' +
@@ -4860,8 +5000,9 @@ function nbBuildAll(doc, d){
   var quiz = nbQuizItems(doc, d, corpus, big ? 12 : 8);
   var table = nbTableRows(doc, d, corpus);
   var slides = nbBuildSlides(doc, d, corpus);
-  var videoScenes = nbBuildSlides(doc, d, corpus).slice(0, 12).map(function(sl){
-    return { kind: sl.kind, kicker: sl.kicker || (sl.kind === 'title' ? '' : ''), title: sl.title, sub: sl.sub || '',
+  var videoScenes = slides.slice(0, 12).map(function(sl){
+    return { kind: sl.kind, kicker: sl.kicker || '', title: sl.title, sub: sl.sub || '',
+      page: sl.page || 0, web: sl.web || '',
       bullets: (sl.bullets || []).map(function(b){ return b.text; }) };
   });
   var audio = { ar: {}, en: {} };
