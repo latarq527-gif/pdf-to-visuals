@@ -855,7 +855,7 @@ var L = {
     'qa.composeDate': 'الميعاد اللي الملف بيذكره: ',
     'qa.composeCount': 'الرقم اللي الملف بيذكره: ',
     'qa.composeSays': 'الملف بيقول: ',
-    'qa.composeList': 'الملف بيقول كذا حاجة، ودي أقربها للسؤال:',
+    'qa.composeList': 'الملف بيقول كذا حاجة، ودي أقربها للسؤال:', 'qa.composePoints': 'أهم اللي في الملف:',
     'audio.title': 'ملخص صوتي', 'audio.play': 'تشغيل', 'audio.stop': 'إيقاف', 'audio.script': 'تنزيل السكربت',
     'audio.engineOnline': 'صوت مولَّد من الشبكة (Google Translate TTS)', 'audio.engineDevice': 'صوت جهازك (محلي — مفيش أي طلب شبكة)',
     'audio.consentTitle': 'الصوت المولَّد محتاج إذنك',
@@ -938,7 +938,7 @@ var L = {
     'qa.composeDate': 'The date the file gives: ',
     'qa.composeCount': 'The figure the file gives: ',
     'qa.composeSays': 'The file says: ',
-    'qa.composeList': 'The file says several things; these are the closest to the question:',
+    'qa.composeList': 'The file says several things; these are the closest to the question:', 'qa.composePoints': 'The main points in the file:',
     'audio.title': 'Audio overview', 'audio.play': 'Play', 'audio.stop': 'Stop', 'audio.script': 'Download the script',
     'audio.engineOnline': 'Generated voice from the network (Google Translate TTS)', 'audio.engineDevice': 'Your device voice (local — no network request)',
     'audio.consentTitle': 'The generated voice needs your permission',
@@ -3052,7 +3052,7 @@ function renderAll(d, cov, doc, fromRail){
   nb.audioEngine = lsGet('malaff_audio_engine') === 'online' ? 'online' : 'device';
   nb.ttsConsent = lsGet('malaff_tts_consent') === '1';
   nb.audioError = '';
-  nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus, doc); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
+  nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus, doc); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus, nb.qaIndex);
   var cardUnits = {};
   nb.cards.forEach(function(c){ if (c.src) cardUnits[c.src] = 1; });
   var textUnits = doc.units.filter(function(u){ return cleanText((u.title || '') + ' ' + (u.text || '')).length > 24; });
@@ -5516,6 +5516,31 @@ function nbAskIntent(q){
   return 'single';
 }
 
+/* «إيه أهم النقاط في الملف؟» has no keyword to match, and answering it with
+   «مش موجود في الملف» is the worst thing a new reader can see. The file always
+   has main points: pick the sentences that carry a rule, a figure, or the most
+   substance, in document order, and say plainly that they are the file's points. */
+var NB_QA_GIST = /(أهم النقاط|اهم النقاط|أهم اللي|الفكرة العامة|ملخص الملف|بيتكلم عن إيه|main points)/i;
+function nbQaPoints(index, question, terms){
+  var scored = index.rows.slice(0, 40).map(function(r, i){
+    var t = nbStripMarker(r.s.text);
+    var sc = Math.min(1, t.length / 160) + Math.max(0, 0.6 - i * 0.02);
+    if (/^(لا |ممنوع|يجب|لازم|تأكد|احرص|ممنوع)/.test(t)) sc += 1.4;
+    if (nbHasFigure(t)) sc += 0.8;
+    return { r: r, sc: sc, t: t };
+  }).sort(function(a, b){ return b.sc - a.sc; });
+  var parts = [], seen = {};
+  scored.forEach(function(x){
+    if (parts.length >= 3) return;
+    var k = normKey(x.t);
+    if (seen[k]) return;
+    seen[k] = 1;
+    parts.push({ text: x.r.s.text, src: x.r.s.src, quote: x.r.s.text, ok: true });
+  });
+  if (!parts.length) return { kind: 'none', terms: terms || [], closest: [] };
+  return { kind: 'answer', terms: terms || [], gist: true, parts: parts };
+}
+
 function nbAnswer(index, question){
   var terms = nbQaTokens(question);
   if (!terms.length) return { kind:'emptyq', terms: [] };
@@ -5527,6 +5552,9 @@ function nbAnswer(index, question){
     return vocabArr.some(function(k){ return k.length > 3 && (k.indexOf(t) === 0 || t.indexOf(k) === 0); });
   }
   var missing = terms.filter(function(t){ return t.length >= 5 && !known(t); }).slice(0, 2);
+  /* none of the question's own words exist in this file: it is asking for the
+     gist, so answer with the gist instead of a dead end */
+  if (NB_QA_GIST.test(question)) return nbQaPoints(index, question, terms);
 
   var qWords = nbNorm(question).replace(/[^\u0621-\u064AA-Za-z0-9\s]/g, ' ').split(/\s+/)
     .filter(function(w){ return w.length > 2 && NB_QA_STOP.indexOf(w) < 0; });
@@ -5644,6 +5672,7 @@ function nbCompose(r, question){
   var text = nbStripMarker(cleanText(String(first.text || ''))).replace(/\s+/g, ' ').trim();
   if (!text) return '';
   var where = first.src ? (' (' + unitLabel(state.kind, first.src) + ')') : '';
+  if (r && r.gist) return T('qa.composePoints');
   if (intent === 'list') return T('qa.composeList');
   var num = text.match(/[\u0660-\u0669\d][\u0660-\u0669\d.,]*(\s*[\u0621-\u064A]+)?/);
   if (intent === 'date'){
@@ -5819,15 +5848,28 @@ function nbAsk(question){
   var input = $('nb-qa-input');
   if (input) input.value = '';
 }
-function nbQaSuggestions(doc, corpus){
+function nbQaSuggestions(doc, corpus, index){
   var out = [];
   var dates = nbDateClaims(doc, state.data || {});
   if (dates[0]) out.push(isEn() ? ('What happens on ' + dates[0].when + '?') : ('إيه اللي حصل في ' + dates[0].when + '؟'));
   var rules = nbRuleClaims(doc, state.data || {}, corpus);
   if (rules[0]) out.push(isEn() ? 'What are the important rules in the file?' : 'إيه القواعد المهمة في الملف؟');
   if ((nbNumberClaims(doc, state.data || {}, corpus) || []).length) out.push(isEn() ? 'What are the important figures?' : 'إيه الأرقام المهمة في الملف؟');
-  out.push(isEn() ? 'What are the main points?' : 'إيه أهم النقاط في الملف؟');
-  return out.filter(function(q, i, a){ return a.indexOf(q) === i; }).slice(0, 3);
+  var sec = (doc.units || []).filter(function(u){ return u.title && cleanText(u.title).length > 3; })[0];
+  var about = sec ? (isEn() ? ('What does the file say about ' + cleanText(sec.title) + '?')
+                            : ('إيه اللي الملف بيقوله عن ' + cleanText(sec.title) + '؟')) : '';
+  if (about) out.push(about);
+  out.push(isEn() ? 'What are the main points in the file?' : 'إيه أهم النقاط في الملف؟');
+  out = out.filter(function(q, i, a){ return a.indexOf(q) === i; });
+  /* a suggestion that comes back «مش موجود في الملف» teaches a new reader that
+     the feature is broken, so only offer the ones the local engine answers */
+  var spare = [isEn() ? 'What are the main points in the file?' : 'إيه أهم النقاط في الملف؟', about].filter(Boolean);
+  var answered = out.filter(function(q){
+    if (!index) return true;
+    try { var r = nbAnswer(index, q); return !!(r && r.kind === 'answer'); } catch(e){ return false; }
+  });
+  spare.forEach(function(q){ if (answered.length < 3 && answered.indexOf(q) < 0) answered.push(q); });
+  return answered.slice(0, 3);
 }
 
 /* ---------- assemble every new output ---------- */
