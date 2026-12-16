@@ -408,6 +408,13 @@ body.read-mode .plan-d span,body.read-mode .plan-n{font-size:12px}
 .audio-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#7fb069);transition:width .25s}
 .audio-pos{font-size:11.5px;color:#9fae9b;margin:0 0 6px}
 .audio-err{margin:8px 0;font-size:12.5px;color:#f0cdb4;background:#2a1e17;border:1px solid #5a3f2f;border-radius:8px;padding:7px 10px}
+.audio-consent{margin:10px 0;border:1px solid #d9b26a;background:#fdf7e8;border-radius:12px;padding:11px 13px}
+.audio-consent .ac-h{font-family:var(--nk);font-weight:800;font-size:13.5px;color:#7a5a12;margin:0 0 6px}
+.audio-consent p{margin:0 0 6px;font-size:12.5px;color:#5b4a20;line-height:1.8}
+.audio-consent ul{margin:0 0 8px;padding-inline-start:18px;font-size:12.5px;color:#3a3428;line-height:1.9}
+.audio-consent b{color:#7a5a12}
+.ac-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.linklike{background:none;border:0;color:#3d5afe;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .audio-line{cursor:pointer}
 .audio-line:hover{background:#18211a}
 .hint-in{color:#8d998b;font-size:11px}
@@ -800,7 +807,7 @@ var AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666',
 var L = {
   ar: {
     'lang.name': 'عامية', 'lang.label': 'اللغة:',
-    'lead': 'قفزة من الملف للي تفهمه: ملخص، فلاش كاردز، خريطة ذهنية، وملخص صوتي — والنص بيتقرأ جوه المتصفح نفسه. ومعاهم ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.',
+    'lead': 'قفزة من الملف للي تفهمه: ملخص، فلاش كاردز، خريطة ذهنية، وملخص صوتي — بيتقرأ بصوت جهازك محلي، أو بصوت مولَّد بإذنك. ومعاهم ١٤ مخرجة: ملخصات وخرايط وإنفوجرافيك، ومعاها تقارير موثّقة وبطاقات مراجعة واختبار وعرض تقديمي وسكربت صوتي وجدول بيانات — كلها من نص الملف، وكل معلومة معلَّم عليها مكانها.',
     'key.title': 'مفتاح Gemini', 'key.tag': 'اختياري — الأداة بتشتغل من غيره',
     'key.sub': 'بمفتاح Gemini المخرجات بتطلع بنفس جودة النماذج اللي شفتها: أقسام صح، قواعد وأرقام مفهومة. المفتاح مجاني، وبيتخزن في متصفحك بس.',
     'key.label': 'مفتاح API', 'key.save': 'احفظ المفتاح', 'key.get': 'احصل على مفتاح مجاني من Google AI Studio ↗',
@@ -840,9 +847,23 @@ var L = {
     'qa.sayPre': 'الملف مش بيقول حاجة عن «', 'qa.sayPost': '». مش هخترع إجابة من بره النص.', 'qa.closest': 'أقرب حاجة في الملف (مش إجابة):',
     'qa.aiTag': 'إجابة من الملف', 'qa.basis': 'اللي الإجابة مبنية عليه:',
     'audio.title': 'ملخص صوتي', 'audio.play': 'تشغيل', 'audio.stop': 'إيقاف', 'audio.script': 'تنزيل السكربت',
-    'audio.engineOnline': 'صوت مولَّد — بيشتغل على أي جهاز', 'audio.engineDevice': 'صوت جهازك',
+    'audio.engineOnline': 'صوت مولَّد من الشبكة (Google Translate TTS)', 'audio.engineDevice': 'صوت جهازك (محلي — مفيش أي طلب شبكة)',
+    'audio.consentTitle': 'الصوت المولَّد محتاج إذنك',
+    'audio.consentWhat': 'الجهاز مفيهوش صوت عربي، أو إنت اختارت الصوت المولَّد. لو وافقت، ده اللي هيتبعت بالظبط:',
+    'audio.consentWhatLabel': 'إيه:',
+    'audio.consentWhatBody': 'نص الملخص المستخرج من الملف بس — %n سطر، حوالي %w كلمة. مش الملف نفسه، ومش أي حاجة تانية.',
+    'audio.consentWhoLabel': 'لمين:',
+    'audio.consentWhoBody': 'خدمة تحويل نص لصوت من Google (translate.google.com).',
+    'audio.consentYes': 'أوافق وأشغّل',
+    'audio.consentNever': 'مفيش أي حاجة بتتبعت قبل ما تدوس.',
+    'audio.consentOn': 'الموافقة مفعّلة: نص الملخص بيتبعت لجوجل وقت التشغيل.',
+    'audio.consentOff': 'إلغاء الموافقة',
+    'audio.needConsent': 'محتاج موافقتك الأول — البلوك اللي فوق بيقول إيه اللي هيتبعت ولمين.',
+    'audio.useOnline': 'استخدم الصوت المولَّد (بيتبعت نص الملخص للشبكة)',
+    'audio.localNote': 'صوت جهازك بيشتغل محلي بالكامل: مفيش أي طلب شبكة، والنص ما بيخرجش من الصفحة.',
+    'audio.onlineNote': 'الصوت المولَّد بيتولّد من الشبكة سطر بسطر، والنص اللي بيتبعت هو سكربت الملخص بس — الملف نفسه ما بيخرجش.',
     'audio.noVoice': ' — مفيش صوت عربي مثبّت',
-    'audio.noVoiceMsg': 'جهازك ماعندهوش صوت عربي مثبّت، فـ«صوت جهازك» مش هيطلع أي حاجة. حوّله على «صوت مولَّد».', 'audio.ready': 'جاهز', 'audio.line': 'بيتشغّل: سطر ',
+    'audio.noVoiceMsg': 'جهازك ماعندهوش صوت عربي مثبّت، فالصوت المحلي مش هيطلع أي حاجة. تحت فيه زرار للصوت المولَّد — بس ده بيبعت نص الملخص لجوجل، وبيحتاج موافقتك الأول.', 'audio.ready': 'جاهز', 'audio.line': 'بيتشغّل: سطر ',
     'audio.lines': ' سطر', 'audio.about': ' · حوالي ', 'audio.pressPlay': ' · اضغط تشغيل', 'audio.voice': 'الصوت: ',
     'mind.title': 'خريطة الأقسام', 'mind.branches': ' محاور', 'mind.tap': ' · دوس على أي فرع', 'mind.sections': ' قسم في ',
     'mind.weights': 'وزن الفروع — عدد النقط في كل فرع', 'mind.empty': 'اختار فرع من الخريطة، وهتلاقي نقاطه هنا.', 'mind.core': 'الملف',
@@ -863,7 +884,7 @@ var L = {
   },
   en: {
     'lang.name': 'English', 'lang.label': 'Language:',
-    'lead': 'A leap from the file to what you actually understand: a summary, flashcards, a mind map and an audio overview, read inside the browser itself — plus fourteen outputs: summaries, maps, an infographic, sourced reports, a deck, an audio script and a data table. All of it from the file, every line marked with where it came from.',
+    'lead': 'A leap from the file to what you actually understand: a summary, flashcards, a mind map and an audio overview — read by your device voice locally, or by a generated voice with your permission — plus fourteen outputs: summaries, maps, an infographic, sourced reports, a deck, an audio script and a data table. All of it from the file, every line marked with where it came from.',
     'key.title': 'Gemini key', 'key.tag': 'optional — the tool runs without it',
     'key.sub': 'With a Gemini key the output matches the model-written version: correct sections, readable rules and figures. The key is free and is stored in your browser only.',
     'key.label': 'API key', 'key.save': 'Save key', 'key.get': 'Get a free key from Google AI Studio ↗',
@@ -903,9 +924,23 @@ var L = {
     'qa.sayPre': 'The file says nothing about «', 'qa.sayPost': '». I will not invent an answer from outside the text.', 'qa.closest': 'Nearest thing in the file (not an answer):',
     'qa.aiTag': 'Answer from the file', 'qa.basis': 'What the answer is built on:',
     'audio.title': 'Audio overview', 'audio.play': 'Play', 'audio.stop': 'Stop', 'audio.script': 'Download the script',
-    'audio.engineOnline': 'Generated voice — works on any device', 'audio.engineDevice': 'Your device voice',
+    'audio.engineOnline': 'Generated voice from the network (Google Translate TTS)', 'audio.engineDevice': 'Your device voice (local — no network request)',
+    'audio.consentTitle': 'The generated voice needs your permission',
+    'audio.consentWhat': 'This device has no Arabic voice, or you picked the generated one. If you agree, this is exactly what gets sent:',
+    'audio.consentWhatLabel': 'What:',
+    'audio.consentWhatBody': 'the summary script extracted from the file only — %n lines, about %w words. Not the file itself, nothing else.',
+    'audio.consentWhoLabel': 'To:',
+    'audio.consentWhoBody': 'Google\'s text-to-speech service (translate.google.com).',
+    'audio.consentYes': 'Agree and play',
+    'audio.consentNever': 'Nothing is sent until you press it.',
+    'audio.consentOn': 'Permission on: the summary text is sent to Google when you play.',
+    'audio.consentOff': 'Withdraw permission',
+    'audio.needConsent': 'This needs your permission first — the block above says what would be sent and to whom.',
+    'audio.useOnline': 'Use the generated voice (sends the summary text)',
+    'audio.localNote': 'Your device voice plays entirely locally: no network request, and the text never leaves the page.',
+    'audio.onlineNote': 'The generated voice is produced on the network, line by line; only the summary script is sent — the file itself never leaves the page.',
     'audio.noVoice': ' — no Arabic voice installed',
-    'audio.noVoiceMsg': 'This device has no Arabic voice installed, so «your device voice» will play nothing. Switch it to the generated voice.', 'audio.ready': 'Ready', 'audio.line': 'Playing: line ',
+    'audio.noVoiceMsg': 'This device has no Arabic voice installed, so the local voice will play nothing. The button below offers the generated voice — it sends the summary text to Google, and it waits for your permission first.', 'audio.ready': 'Ready', 'audio.line': 'Playing: line ',
     'audio.lines': ' lines', 'audio.about': ' · about ', 'audio.pressPlay': ' · press play', 'audio.voice': 'Voice: ',
     'mind.title': 'Sections map', 'mind.branches': ' branches', 'mind.tap': ' · tap any branch', 'mind.sections': ' sections in ',
     'mind.weights': 'Branch weight — points in each branch', 'mind.empty': 'Pick a branch on the map and its points appear here.', 'mind.core': 'File',
@@ -1174,7 +1209,7 @@ function extractPdf(buf, onUnit){
           chain = chain.then(function(){
             return pdf.getPage(n).then(function(page){
               return page.getTextContent().then(function(tc){
-                var rows = {}, glyphPage = false, spaceItems = false;
+                var rows = {}, glyphPage = false, spaceItems = false, seq = 0;
                 (tc.items || []).forEach(function(it){
                   if (!it || typeof it.str !== 'string' || !it.str.length) return;
                   var t = it.transform, y = Math.round(t[5] / 4) * 4;
@@ -1182,12 +1217,16 @@ function extractPdf(buf, onUnit){
                   if (it.str.indexOf(' ') > -1) spaceItems = true;
                   (rows[y] = rows[y] || []).push({
                     x: t[4], w: Math.abs(it.width || 0), s: it.str,
-                    h: Math.abs(t[3]) || it.height || 10
+                    h: Math.abs(t[3]) || it.height || 10, k: seq++
                   });
                 });
                 var ys = Object.keys(rows).map(Number).sort(function(a, b){ return b - a; });
                 var lines = ys.map(function(y){
-                  var items = rows[y].sort(function(a, b){ return b.x - a.x; });
+                  /* Right to left is the reading order, but a ligature cluster
+                     (lam-alef) arrives as several items sitting on the SAME x in
+                     visual order, so the tie must be reversed too: otherwise
+                     «الأقل» comes out as «أالقل» and «ولا» as «اول». */
+                  var items = rows[y].sort(function(a, b){ return (b.x - a.x) || (b.k - a.k); });
                   /* the line's own type size: a PDF that sets its headings bigger
                      says so in its layout, and that is the only outline a file
                      without a tagged structure gives us */
@@ -2924,7 +2963,9 @@ function renderAll(d, cov, doc, fromRail){
   nb.quizItems = nb.quiz;
   nb.quiz = { items: nb.quizItems, i: 0, chosen: null, hint: false, right: 0, wrong: [], done: false };
   nb.slideSel = {}; nb.audioFormat = 'deep'; nb.audioLang = docLangOf(doc); nb.audioIndex = -1; nb.speaking = false; nb.presentI = 0;
-  nb.audioEngine = lsGet('malaff_audio_engine') || 'online'; nb.audioError = '';
+  nb.audioEngine = lsGet('malaff_audio_engine') === 'online' ? 'online' : 'device';
+  nb.ttsConsent = lsGet('malaff_tts_consent') === '1';
+  nb.audioError = '';
   nb.qa = []; nb.qaIndex = nbQaIndex(nb.corpus, doc); nb.qaSuggest = nbQaSuggestions(doc, nb.corpus);
   var cardUnits = {};
   nb.cards.forEach(function(c){ if (c.src) cardUnits[c.src] = 1; });
@@ -4302,10 +4343,15 @@ function nbAudioRender(){
   }).join('');
   if (!NB_VOICES.ready){ nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); }); }
   var devVoice = nbVoiceFor(lang);
-  var engine = st.audioEngine || 'online';
+  /* local is the default and never switches itself: the generated voice sends
+     the summary text to a third party, so it only runs after an explicit yes */
+  var engine = st.audioEngine === 'online' ? 'online' : 'device';
+  var consent = st.ttsConsent === true;
+  var words = 0;
+  a.lines.forEach(function(l){ words += String(l.text).split(/\s+/).filter(Boolean).length; });
   var engineOpts = [
-    ['online', T('audio.engineOnline')],
-    ['device', T('audio.engineDevice') + (devVoice ? ' — ' + devVoice.name : T('audio.noVoice'))]
+    ['device', T('audio.engineDevice') + (devVoice ? ' — ' + devVoice.name : ' — ' + T('audio.noVoice'))],
+    ['online', T('audio.engineOnline')]
   ].map(function(o){
     return '<option value="' + o[0] + '"' + (engine === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
   }).join('');
@@ -4316,14 +4362,35 @@ function nbAudioRender(){
       (l.src ? '<span class="src">' + esc(shortUnit(state.kind, l.src)) + '</span>' : '') + '</div>';
   }).join('');
   var err = st.audioError ? '<p class="audio-err">' + esc(st.audioError) + '</p>' : '';
-  var noVoice = (engine === 'device' && !devVoice)
-    ? '<p class="audio-err">' + T('audio.noVoiceMsg') + '</p>' : '';
+  var noVoice = '';
+  var consentHTML = '';
+  if (engine === 'device' && !devVoice){
+    noVoice = '<p class="audio-err">' + T('audio.noVoiceMsg') + '</p>' +
+      '<div class="ac-acts"><button class="ghost sm" data-nb="audio-use-online">' + T('audio.useOnline') + '</button></div>';
+  }
+  if (engine === 'online' && !consent){
+    consentHTML = '<div class="audio-consent">' +
+        '<div class="ac-h">' + T('audio.consentTitle') + '</div>' +
+        '<p>' + T('audio.consentWhat') + '</p>' +
+        '<ul>' +
+          '<li><b>' + T('audio.consentWhatLabel') + '</b> ' +
+            T('audio.consentWhatBody').replace('%n', ar(a.lines.length)).replace('%w', ar(words)) + '</li>' +
+          '<li><b>' + T('audio.consentWhoLabel') + '</b> ' + T('audio.consentWhoBody') + '</li>' +
+        '</ul>' +
+        '<div class="ac-acts"><button class="primary sm" data-nb="audio-consent">' + T('audio.consentYes') + '</button>' +
+          '<span class="hint-in">' + T('audio.consentNever') + '</span></div>' +
+      '</div>';
+  } else if (engine === 'online' && consent){
+    consentHTML = '<p class="audio-pos">' + T('audio.consentOn') + ' ' +
+      '<button class="linklike" data-nb="audio-revoke">' + T('audio.consentOff') + '</button></p>';
+  }
   var pos = st.audioIndex >= 0
     ? (T('audio.line') + ar(st.audioIndex + 1) + T('quiz.of') + ar(a.lines.length))
     : (T('audio.ready') + ' · ' + ar(a.lines.length) + T('audio.lines') + T('audio.pressPlay'));
   var pct = st.audioIndex >= 0 ? Math.round(((st.audioIndex + 1) / Math.max(1, a.lines.length)) * 100) : 0;
+  var note = engine === 'online' ? T('audio.onlineNote') : T('audio.localNote');
   box.innerHTML = '<div class="nbx-head"><div><div class="nbx-title">' + T('audio.title') + '</div>' +
-      '<div class="nbx-sub">' + ar(a.lines.length) + T('audio.lines') + T('audio.about') + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? 'عربي' : 'English') + ' · ' + (engine === 'online' ? T('audio.engineOnline').split(' —')[0] : T('audio.engineDevice')) + '</div></div>' +
+      '<div class="nbx-sub">' + ar(a.lines.length) + T('audio.lines') + T('audio.about') + nbFmtDur(a.seconds) + ' · ' + (lang === 'ar' ? (isEn() ? 'Arabic' : 'عربي') : 'English') + ' · ' + (engine === 'online' ? T('audio.engineOnline').split(' (')[0] : T('audio.engineDevice').split(' (')[0]) + '</div></div>' +
       '<div class="nbx-tools">' + langTabs + tabs +
       '<button class="' + (st.speaking ? 'ghost' : 'primary') + ' sm" data-nb="audio-play">' + (st.speaking ? T('audio.stop') : T('audio.play')) + '</button>' +
       '<button class="ghost sm" data-nb="audio-md">' + T('audio.script') + '</button></div></div>' +
@@ -4332,8 +4399,8 @@ function nbAudioRender(){
     '</div>' +
     '<div class="audio-bar" id="nb-audio-bar"><i style="width:' + pct + '%"></i></div>' +
     '<div class="audio-pos" id="nb-audio-pos">' + esc(pos) + '</div>' +
-    err + noVoice +
-    '<p class="nbx-note">السكربت مقروء من نص الملف. «صوت مولَّد» بيتولّد من الشبكة سطر بسطر وبيلعب في أي متصفح — النص اللي بيتبعت هو سكربت الملخص بس، والملف نفسه ما بيخرجش من الصفحة. «صوت جهازك» بيشتغل من غير شبكة، بس محتاج صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' مثبّت على الجهاز.</p>' +
+    err + noVoice + consentHTML +
+    '<p class="nbx-note">' + esc(note) + '</p>' +
     '<div class="audio-lines">' + lines + '</div>';
 }
 
@@ -4973,6 +5040,20 @@ function nbAction(act, el, ev){
     st.audioIndex = -1; nbStopSpeak(); nbAudioRender(); return;
   }
   if (act === 'audio-play'){ nbSpeak(); return; }
+  if (act === 'audio-consent'){
+    st.ttsConsent = true; lsSet('malaff_tts_consent', '1');
+    st.audioEngine = 'online'; lsSet('malaff_audio_engine', 'online');
+    st.audioError = ''; nbAudioRender(); nbSpeak(); return;
+  }
+  if (act === 'audio-revoke'){
+    st.ttsConsent = false; lsSet('malaff_tts_consent', '0');
+    st.audioEngine = 'device'; lsSet('malaff_audio_engine', 'device');
+    st.audioError = ''; nbStopSpeak(); nbAudioRender(); return;
+  }
+  if (act === 'audio-use-online'){
+    st.audioEngine = 'online'; lsSet('malaff_audio_engine', 'online');
+    st.audioError = ''; nbAudioRender(); return;
+  }
   if (act === 'audio-line'){ nbSpeakLine(parseInt(el.getAttribute('data-i'), 10) || 0); return; }
   if (act === 'audio-md'){
     var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
@@ -5217,8 +5298,10 @@ function nbSpeakLine(i){
   if (!a || !a.lines[i]) return;
   if (st.speaking) nbStopSpeak();
   st.audioError = '';
-  var engine = st.audioEngine || 'online';
+  var engine = st.audioEngine === 'online' ? 'online' : 'device';
   var voice = nbVoiceFor(lang);
+  if (engine === 'online' && st.ttsConsent !== true){ st.audioError = T('audio.needConsent'); nbAudioRender(); return; }
+  if (engine === 'device' && !voice){ st.audioError = T('audio.noVoiceMsg'); nbAudioRender(); return; }
   st.audioIndex = i; nbAudioHighlight(i);
   function done(){ st.audioIndex = -1; nbAudioHighlight(-1); }
   function fail(msg){ st.audioIndex = -1; st.audioError = msg; nbAudioHighlight(-1); nbAudioRender(); }
@@ -5232,13 +5315,19 @@ function nbSpeak(){
   var lang = st.audioLang || 'ar';
   var a = (st.audio[lang] || st.audio.ar)[st.audioFormat];
   if (!a || !a.lines.length) return;
-  var engine = st.audioEngine || 'online';
+  var engine = st.audioEngine === 'online' ? 'online' : 'device';
   var voice = nbVoiceFor(lang);
+  /* the generated voice sends the script to Google: it never starts on its own.
+     Without a yes, the panel says what would be sent and waits. */
+  if (engine === 'online' && st.ttsConsent !== true){
+    st.audioError = T('audio.needConsent');
+    nbAudioRender();
+    return;
+  }
   if (engine === 'device' && !voice){
-    engine = 'online';
-    st.audioEngine = 'online';
-    lsSet('malaff_audio_engine', 'online');
-    st.audioError = 'مفيش صوت ' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ' على جهازك، فبنقرأ بالصوت المولَّد.';
+    st.audioError = T('audio.noVoiceMsg');
+    nbAudioRender();
+    return;
   }
   st.speaking = true;
   var myToken = ++nbSpeakState.token;
@@ -5768,7 +5857,7 @@ $('prov').addEventListener('change', function(){
   $('saveKey').parentElement.style.display = (p === 'local') ? 'none' : '';
   keyStateMsg(p);
   $('keyHint').textContent = p === 'local'
-    ? 'الوضع المحلي: مفيش مفتاح، ومفيش أي جزء من الملف بيتبعت لأي مكان. بس المكتبات والخطوط بتحمّل من CDN أول ما تفتح الصفحة، فمحتاج إنترنت عشان الصفحة تشتغل.'
+    ? 'الوضع المحلي: مفيش مفتاح، ومفيش أي جزء من الملف بيتبعت لأي مكان — إلا لو إنت نفسك دوست «أوافق» على الصوت المولَّد، ساعتها بيتبعت نص الملخص لجوجل وخلاص. المكتبات والخطوط بتحمّل من CDN أول ما تفتح الصفحة، فمحتاج إنترنت عشان الصفحة تشتغل.'
     : (p === 'groq'
       ? 'المفتاح بيتخزن في متصفحك فقط. لما تحلل بمفتاح، النص المستخرج من الملف بيتبعت لـ api.groq.com.'
       : 'المفتاح بيتخزن في متصفحك فقط. لما تحلل بمفتاح، النص المستخرج من الملف بيتبعت لـ Google (generativelanguage.googleapis.com).');
