@@ -3693,7 +3693,7 @@ function nbQuizItems(doc, d, corpus, want){
   sentences.forEach(function(s, i){
     var t = cleanText(s.text);
     if (i % 2 === 0){
-      add('tf', { kind:'tf', level:'easy', q: T('quiz.true') + '/' + T('quiz.false') + '?\n\n«' + nbClip(t, 230) + '»',
+      add('tf', { kind:'tf', level:'easy', q: (isEn() ? 'True or false?\n\n«' : 'صح ولا غلط؟\n\n«') + nbClip(t, 230) + '»',
         options: [{ text: T('quiz.true'), correct:true }, { text: T('quiz.false'), correct:false }], answer: 0,
         hint: (isEn() ? 'The sentence is from ' : 'الجملة من ') + unitLabel(doc.kind, s.src) + (isEn() ? ' as it is.' : ' زي ما هي.'),
         explain: { text: nbClip(t, 240), src: s.src, quote: t } });
@@ -3715,7 +3715,7 @@ function nbQuizItems(doc, d, corpus, want){
       if (tw && other && t.indexOf(tw) > -1) bad = t.replace(tw, other);
     }
     if (!bad || bad === t) return;
-    add('tf', { kind:'tf', level:'easy', q: T('quiz.true') + '/' + T('quiz.false') + '?\n\n«' + nbClip(bad, 230) + '»',
+    add('tf', { kind:'tf', level:'easy', q: (isEn() ? 'True or false?\n\n«' : 'صح ولا غلط؟\n\n«') + nbClip(bad, 230) + '»',
       options: [{ text: T('quiz.true'), correct:true }, { text: T('quiz.false'), correct:false }], answer: 1,
       hint: (isEn() ? 'Compare the figure or the word with ' : 'قارن الرقم أو الكلمة باللي في ') + unitLabel(doc.kind, s.src) + '.',
       explain: { text: nbClip(t, 240), src: s.src, quote: t } });
