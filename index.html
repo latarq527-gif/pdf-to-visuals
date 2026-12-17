@@ -4434,7 +4434,7 @@ function nbAudioRender(){
   var words = 0;
   a.lines.forEach(function(l){ words += String(l.text).split(/\s+/).filter(Boolean).length; });
   var engineOpts = [
-    ['device', T('audio.engineDevice') + (devVoice ? ' — ' + devVoice.name : ' — ' + T('audio.noVoice'))],
+    ['device', T('audio.engineDevice') + (devVoice ? ' — ' + devVoice.name : T('audio.noVoice'))],
     ['online', T('audio.engineOnline')]
   ].map(function(o){
     return '<option value="' + o[0] + '"' + (engine === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
@@ -5255,8 +5255,14 @@ function nbLoadVoices(cb){
   setTimeout(finish, 1500);
 }
 
+function nbLocalVoices(){
+  /* localService is the browser telling us the voice is synthesised on this
+     machine. Anything else is a server voice: never used in device mode. */
+  return NB_VOICES.list.filter(function(v){ return v && v.localService === true; });
+}
+
 function nbVoiceList(){
-  var l = NB_VOICES.list.slice();
+  var l = nbLocalVoices();
   l.sort(function(a, b){
     var aa = /^ar/i.test(a.lang) ? 0 : 1, bb = /^ar/i.test(b.lang) ? 0 : 1;
     if (aa !== bb) return aa - bb;
@@ -5268,14 +5274,17 @@ function nbVoiceList(){
 function nbSavedVoice(lang){
   var uri = lsGet('malaff_voice_' + lang) || '';
   if (!uri) return null;
-  for (var i = 0; i < NB_VOICES.list.length; i++){ if (NB_VOICES.list[i].voiceURI === uri) return NB_VOICES.list[i]; }
+  var locals = nbLocalVoices();
+  for (var i = 0; i < locals.length; i++){ if (locals[i].voiceURI === uri) return locals[i]; }
+  /* a saved voice that is not local (or no longer installed) is not a fallback:
+     the device mode would then speak through a server voice without asking */
   return null;
 }
 
 function nbVoiceFor(lang){
   var saved = nbSavedVoice(lang);
   if (saved) return saved;
-  var list = NB_VOICES.list.filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
+  var list = nbLocalVoices().filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
   return list[0] || null;
 }
 
@@ -5283,6 +5292,9 @@ function nbVoiceFor(lang){
 function nbSpeakBrowser(line, voice, done){
   var ss = window.speechSynthesis;
   if (!ss){ done(); return; }
+  /* no local voice means no playback: an unvoiced utterance lets the browser
+     choose, and its choice may be a server voice */
+  if (!voice || voice.localService !== true){ done(); return; }
   var u = new SpeechSynthesisUtterance(line);
   if (voice){ u.voice = voice; u.lang = voice.lang; }
   else u.lang = 'ar';
