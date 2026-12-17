@@ -5328,6 +5328,11 @@ function nbTtsUrls(line, lang){
 function nbTtsPlay(urls, onEnd, onFail){
   var myToken = ++NB_TTS.token;
   var el = NB_TTS.el || (NB_TTS.el = new Audio());
+  /* translate_tts answers 404 when the request carries a Referer header, and a
+     page served over https always sends one: the generated voice played on a
+     local file:// test and never on the live site. Ask for the audio without a
+     Referer and the same URL returns 200 audio/mpeg. */
+  try { el.referrerPolicy = 'no-referrer'; } catch(e){}
   el.preload = 'auto';
   var i = 0;
   function stop(msg){
