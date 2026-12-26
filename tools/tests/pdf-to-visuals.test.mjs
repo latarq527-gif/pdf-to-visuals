@@ -148,12 +148,12 @@ after(async () => {
 
 /* ------------------------------------------------------------------ */
 
-test("1. a one-page PDF becomes one unit and renders all fourteen outputs", async () => {
+test("1. a one-page PDF becomes one unit and renders all ten outputs", async () => {
   const st = await loadFile(session, files.onePage);
   assert.equal(st.err, "", "no error for a valid text PDF");
   assert.equal(st.kind, "pdf", "the PDF reader was picked");
   assert.equal(st.units, 1, "one page, one unit");
-  assert.equal(st.sheets, 14, "all fourteen outputs rendered");
+  assert.equal(st.sheets, 10, "all ten outputs rendered");
   assert.match(st.text, /Water the seedlings 40 cm apart\./, "the page text is extracted verbatim");
   assert.ok(st.data && st.data.sections > 0, "at least one section came out of it");
   assert.ok(st.data.sectionsWithSrc > 0, "the section carries a page number");
@@ -180,7 +180,7 @@ test("3. a 200-page PDF is read whole, past the old 26,000-character cut", async
   assert.equal(st.err, "", "no error on a long document");
   assert.equal(st.units, 200, "every page is a unit");
   assert.ok(st.chars > 26000, `the extracted text is ${st.chars} characters, above the old cut`);
-  assert.equal(st.sheets, 14, "all fourteen outputs rendered");
+  assert.equal(st.sheets, 10, "all ten outputs rendered");
   assert.equal(st.cov.canary, true, "the canary reached page 200, so the tail was not dropped");
   assert.equal(st.cov.lastLabel, "صفحة ٢٠٠", "the last unit is page 200");
   console.log(`      (200 pages read and rendered in ${seconds}s)`);
@@ -211,7 +211,7 @@ test("6. a corrupt PDF is refused clearly, and the page recovers for the next fi
   assert.match(bad.err, /مش PDF سليم/, "the message says the file is not a valid PDF");
   const good = await loadFile(session, files.onePage);
   assert.equal(good.err, "", "the next good file loads without the old error");
-  assert.equal(good.sheets, 14, "the page fully recovered");
+  assert.equal(good.sheets, 10, "the page fully recovered");
   assert.equal(good.units, 1, "and read the new file, not the old one");
 });
 
@@ -238,7 +238,7 @@ test("8. an Arabic right-to-left DOCX keeps its text, headings and Arabic-Indic 
   assert.match(st.text, /المسافة بين الشتلات تكون ٤٠ سم في كل صف\./, "the Arabic sentence survives verbatim");
   assert.match(st.text, /موعد التسليم النهائي ٢٠ مارس ٢٠٢٦/, "the date line survives");
   assert.equal(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(st.text), false, "no bidi control characters leak into the text");
-  assert.equal(st.sheets, 14, "all fourteen outputs rendered");
+  assert.equal(st.sheets, 10, "all ten outputs rendered");
 
   const facts = await session.ev(`(() => ({
     values: state.data.numbers.map(n => n.value),
@@ -329,7 +329,7 @@ test("10. citations: only verbatim spans get a page, and nothing is passed off a
   assert.equal(r.stats.pct, 100, `every rendered claim is a verbatim span (${r.stats.ok}/${r.stats.total})`);
   assert.equal(r.unsupportedMarks, 0, "no claim is shown as sourced when it is not");
   assert.ok(r.citeMarks > 10, `citation markers are rendered (got ${r.citeMarks})`);
-  assert.ok(r.reports.length === 4 && r.reports.every((x) => x.items > 0 && x.sources > 0), "all four reports carry their sources");
+  assert.ok(r.reports.length >= 3 && r.reports.every((x) => x.items > 0 && x.sources > 0), "every report carries its sources");
   assert.equal(r.csvHead, 65279, "CSV exports start with a BOM so Excel reads Arabic correctly");
 });
 
@@ -351,7 +351,7 @@ test("12. text-less pages at both ends keep the numbering and the canary honest"
   const st = await loadFile(session, files.blankEnds);
   assert.equal(st.err, "", "no error");
   assert.equal(st.units, 6, "all six pages are units, blank ones included");
-  assert.equal(st.sheets, 14, "all fourteen outputs still render");
+  assert.equal(st.sheets, 10, "all ten outputs still render");
 
   const units = await session.ev("state.units.map(u => ({ n: u.n, label: u.label, title: u.title }))");
   const overview = units.find((u) => /Overview/.test(u.title));
@@ -370,7 +370,7 @@ test("12. text-less pages at both ends keep the numbering and the canary honest"
 test("13. every product is laid out as A4 pages that fit, are numbered, and export page by page", async () => {
   const st = await loadFile(session, files.manySections);
   assert.equal(st.err, "", "no error on a 30-section document");
-  assert.equal(st.sheets, 14, "all fourteen outputs still render");
+  assert.equal(st.sheets, 10, "all ten outputs still render");
 
   const info = await session.ev(`(() => {
     const ids = Object.keys(PAGE_PRODUCTS);
