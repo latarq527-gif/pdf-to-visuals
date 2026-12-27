@@ -857,23 +857,23 @@ var L = {
     'qa.composeSays': 'الملف بيقول: ',
     'qa.composeList': 'الملف بيقول كذا حاجة، ودي أقربها للسؤال:', 'qa.composePoints': 'أهم اللي في الملف:',
     'audio.title': 'ملخص صوتي', 'audio.play': 'تشغيل', 'audio.stop': 'إيقاف', 'audio.script': 'تنزيل السكربت',
-    'audio.engineOnline': 'صوت مولَّد من الشبكة (Google Translate TTS)', 'audio.engineDevice': 'صوت جهازك (محلي — مفيش أي طلب شبكة)',
-    'audio.consentTitle': 'الصوت المولَّد محتاج إذنك',
-    'audio.consentWhat': 'الجهاز مفيهوش صوت عربي، أو إنت اختارت الصوت المولَّد. لو وافقت، ده اللي هيتبعت بالظبط:',
+    'audio.engineOnline': 'صوت من الشبكة (صوت المتصفح نفسه)', 'audio.engineDevice': 'صوت جهازك (محلي — مفيش أي طلب شبكة)',
+    'audio.consentTitle': 'الصوت الشبكي محتاج إذنك',
+    'audio.consentWhat': 'الجهاز مفيهوش صوت عربي مثبّت، فالصوت هييجي من صوت شبكة جوه المتصفح (زي أصوات Google في Chrome). لو وافقت، ده اللي هيتبعت بالظبط:',
     'audio.consentWhatLabel': 'إيه:',
     'audio.consentWhatBody': 'نص الملخص المستخرج من الملف بس — %n سطر، حوالي %w كلمة. مش الملف نفسه، ومش أي حاجة تانية.',
     'audio.consentWhoLabel': 'لمين:',
-    'audio.consentWhoBody': 'خدمة تحويل نص لصوت من Google (translate.google.com).',
+    'audio.consentWhoBody': 'مزوّد صوت المتصفح نفسه (Google أو Microsoft حسب المتصفح)، سطر سطر.',
     'audio.consentYes': 'أوافق وأشغّل',
     'audio.consentNever': 'مفيش أي حاجة بتتبعت قبل ما تدوس.',
-    'audio.consentOn': 'الموافقة مفعّلة: نص الملخص بيتبعت لجوجل وقت التشغيل.',
+    'audio.consentOn': 'الموافقة مفعّلة: نص الملخص بيتبعت لصوت الشبكة وقت التشغيل.',
     'audio.consentOff': 'إلغاء الموافقة',
     'audio.needConsent': 'محتاج موافقتك الأول — البلوك اللي فوق بيقول إيه اللي هيتبعت ولمين.',
-    'audio.useOnline': 'استخدم الصوت المولَّد (بيتبعت نص الملخص للشبكة)',
+    'audio.useOnline': 'استخدم صوت الشبكة (بيبعت نص الملخص للمتصفح)',
     'audio.localNote': 'صوت جهازك بيشتغل محلي بالكامل: مفيش أي طلب شبكة، والنص ما بيخرجش من الصفحة.',
-    'audio.onlineNote': 'الصوت المولَّد بيتولّد من الشبكة سطر بسطر، والنص اللي بيتبعت هو سكربت الملخص بس — الملف نفسه ما بيخرجش.',
-    'audio.noVoice': ' — مفيش صوت عربي مثبّت',
-    'audio.noVoiceMsg': 'جهازك ماعندهوش صوت عربي مثبّت، فالصوت المحلي مش هيطلع أي حاجة. تحت فيه زرار للصوت المولَّد — بس ده بيبعت نص الملخص لجوجل، وبيحتاج موافقتك الأول.', 'audio.ready': 'جاهز', 'audio.line': 'بيتشغّل: سطر ',
+    'audio.onlineNote': 'صوت الشبكة بيتولّد من المتصفح سطر بسطر؛ اللي بيتبعت هو سكربت الملخص بس — الملف نفسه ما بيخرجش من الصفحة.',
+    'audio.noVoice': ' — مفيش صوت عربي',
+    'audio.noVoiceMsg': 'المتصفح ده مالوش صوت عربي خالص: لا صوت مثبّت على الجهاز ولا صوت شبكة. جرّب Chrome أو Edge، أو نزّل صوت عربي من إعدادات النظام، أو نزّل السكربت (زرار «السكربت») وتسمعه في أي مشغّل.', 'audio.ready': 'جاهز', 'audio.line': 'بيتشغّل: سطر ',
     'audio.lines': ' سطر', 'audio.about': ' · حوالي ', 'audio.pressPlay': ' · اضغط تشغيل', 'audio.voice': 'الصوت: ',
     'mind.title': 'خريطة الأقسام', 'mind.branches': ' محاور', 'mind.tap': ' · دوس على أي فرع', 'mind.sections': ' قسم في ',
     'mind.weights': 'وزن الفروع — عدد النقط في كل فرع', 'mind.empty': 'اختار فرع من الخريطة، وهتلاقي نقاطه هنا.', 'mind.core': 'الملف',
@@ -940,23 +940,23 @@ var L = {
     'qa.composeSays': 'The file says: ',
     'qa.composeList': 'The file says several things; these are the closest to the question:', 'qa.composePoints': 'The main points in the file:',
     'audio.title': 'Audio overview', 'audio.play': 'Play', 'audio.stop': 'Stop', 'audio.script': 'Download the script',
-    'audio.engineOnline': 'Generated voice from the network (Google Translate TTS)', 'audio.engineDevice': 'Your device voice (local — no network request)',
-    'audio.consentTitle': 'The generated voice needs your permission',
-    'audio.consentWhat': 'This device has no Arabic voice, or you picked the generated one. If you agree, this is exactly what gets sent:',
+    'audio.engineOnline': 'Voice from the network (the browser\'s own voice)', 'audio.engineDevice': 'Your device voice (local — no network request)',
+    'audio.consentTitle': 'The network voice needs your permission',
+    'audio.consentWhat': 'This device has no installed voice for the language, so the narration comes from a network voice inside the browser (the Google voices in Chrome, for example). If you agree, this is exactly what gets sent:',
     'audio.consentWhatLabel': 'What:',
     'audio.consentWhatBody': 'the summary script extracted from the file only — %n lines, about %w words. Not the file itself, nothing else.',
     'audio.consentWhoLabel': 'To:',
-    'audio.consentWhoBody': 'Google\'s text-to-speech service (translate.google.com).',
+    'audio.consentWhoBody': 'the browser\'s own voice provider (Google or Microsoft, depending on the browser), line by line.',
     'audio.consentYes': 'Agree and play',
     'audio.consentNever': 'Nothing is sent until you press it.',
-    'audio.consentOn': 'Permission on: the summary text is sent to Google when you play.',
+    'audio.consentOn': 'Permission on: the summary text goes to the network voice when you play.',
     'audio.consentOff': 'Withdraw permission',
     'audio.needConsent': 'This needs your permission first — the block above says what would be sent and to whom.',
-    'audio.useOnline': 'Use the generated voice (sends the summary text)',
+    'audio.useOnline': 'Use the network voice (sends the summary text)',
     'audio.localNote': 'Your device voice plays entirely locally: no network request, and the text never leaves the page.',
-    'audio.onlineNote': 'The generated voice is produced on the network, line by line; only the summary script is sent — the file itself never leaves the page.',
-    'audio.noVoice': ' — no Arabic voice installed',
-    'audio.noVoiceMsg': 'This device has no Arabic voice installed, so the local voice will play nothing. The button below offers the generated voice — it sends the summary text to Google, and it waits for your permission first.', 'audio.ready': 'Ready', 'audio.line': 'Playing: line ',
+    'audio.onlineNote': 'The network voice is produced by the browser, line by line; only the summary script is sent — the file itself never leaves the page.',
+    'audio.noVoice': ' — no voice for this language',
+    'audio.noVoiceMsg': 'This browser has no voice for this language at all: nothing installed on the device and no network voice. Try Chrome or Edge, install a voice in the system settings, or download the script (the Script button) and listen to it in any player.', 'audio.ready': 'Ready', 'audio.line': 'Playing: line ',
     'audio.lines': ' lines', 'audio.about': ' · about ', 'audio.pressPlay': ' · press play', 'audio.voice': 'Voice: ',
     'mind.title': 'Sections map', 'mind.branches': ' branches', 'mind.tap': ' · tap any branch', 'mind.sections': ' sections in ',
     'mind.weights': 'Branch weight — points in each branch', 'mind.empty': 'Pick a branch on the map and its points appear here.', 'mind.core': 'File',
@@ -4426,16 +4426,18 @@ function nbAudioRender(){
     return '<button class="' + (st.audioFormat === o[0] ? 'primary' : 'ghost') + ' sm" data-nb="audio-format" data-f="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   if (!NB_VOICES.ready){ nbLoadVoices(function(){ if ($('nb-audio')) nbAudioRender(); }); }
-  var devVoice = nbVoiceFor(lang);
-  /* local is the default and never switches itself: the generated voice sends
-     the summary text to a third party, so it only runs after an explicit yes */
+  var devVoice = nbVoiceFor(lang, 'device');
+  var netVoice = nbVoiceFor(lang, 'online');
+  /* device mode never switches itself: the network voice sends the summary
+     text to the browser's voice provider, so it only runs after an explicit yes */
   var engine = st.audioEngine === 'online' ? 'online' : 'device';
+  var voiceNow = engine === 'online' ? netVoice : devVoice;
   var consent = st.ttsConsent === true;
   var words = 0;
   a.lines.forEach(function(l){ words += String(l.text).split(/\s+/).filter(Boolean).length; });
   var engineOpts = [
     ['device', T('audio.engineDevice') + (devVoice ? ' — ' + devVoice.name : T('audio.noVoice'))],
-    ['online', T('audio.engineOnline')]
+    ['online', T('audio.engineOnline') + (netVoice ? ' — ' + netVoice.name : T('audio.noVoice'))]
   ].map(function(o){
     return '<option value="' + o[0] + '"' + (engine === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
   }).join('');
@@ -4448,13 +4450,14 @@ function nbAudioRender(){
   var err = st.audioError ? '<p class="audio-err">' + esc(st.audioError) + '</p>' : '';
   var noVoice = '';
   var consentHTML = '';
-  if (engine === 'device' && !devVoice){
-    /* the same sentence is also the play-time error: print it once */
+  if (!voiceNow){
+    /* no voice for this language anywhere: say it once, in place of the error,
+       and offer the script instead of a button that would do nothing */
     err = '';
     noVoice = '<p class="audio-err">' + T('audio.noVoiceMsg') + '</p>' +
-      '<div class="ac-acts"><button class="ghost sm" data-nb="audio-use-online">' + T('audio.useOnline') + '</button></div>';
+      '<div class="ac-acts"><button class="ghost sm" data-nb="audio-md">' + T('audio.script') + '</button></div>';
   }
-  if (engine === 'online' && !consent){
+  if (engine === 'online' && netVoice && netVoice.localService !== true && !consent){
     consentHTML = '<div class="audio-consent">' +
         '<div class="ac-h">' + T('audio.consentTitle') + '</div>' +
         '<p>' + T('audio.consentWhat') + '</p>' +
@@ -5136,10 +5139,6 @@ function nbAction(act, el, ev){
     st.audioEngine = 'device'; lsSet('malaff_audio_engine', 'device');
     st.audioError = ''; nbStopSpeak(); nbAudioRender(); return;
   }
-  if (act === 'audio-use-online'){
-    st.audioEngine = 'online'; lsSet('malaff_audio_engine', 'online');
-    st.audioError = ''; nbAudioRender(); return;
-  }
   if (act === 'audio-line'){ nbSpeakLine(parseInt(el.getAttribute('data-i'), 10) || 0); return; }
   if (act === 'audio-md'){
     var a = (st.audio[st.audioLang || 'ar'] || st.audio.ar)[st.audioFormat];
@@ -5236,7 +5235,6 @@ function nbSlidesPdf(){
    has one for the language, and its absence is said out loud instead of failing quietly. */
 var nbSpeakState = { on:false, i:0, token:0 };
 var NB_VOICES = { list: [], ready: false };
-var NB_TTS = { el: null, token: 0 };
 
 function nbLoadVoices(cb){
   var ss = window.speechSynthesis;
@@ -5261,13 +5259,20 @@ function nbLocalVoices(){
   return NB_VOICES.list.filter(function(v){ return v && v.localService === true; });
 }
 
-function nbVoiceList(){
-  var l = nbLocalVoices();
-  l.sort(function(a, b){
-    var aa = /^ar/i.test(a.lang) ? 0 : 1, bb = /^ar/i.test(b.lang) ? 0 : 1;
-    if (aa !== bb) return aa - bb;
-    return String(a.name).localeCompare(String(b.name));
+function nbVoicesFor(lang){
+  return NB_VOICES.list.filter(function(v){ return v && new RegExp('^' + lang, 'i').test(v.lang); });
+}
+
+/* The two engines are both speechSynthesis now. 'device' only ever uses a
+   voice the machine synthesises itself (localService), so nothing leaves the
+   device. 'online' uses the browser's network voices — the Google or Microsoft
+   voices — which is what a machine with no installed Arabic voice has, and
+   which needs the consent block because the text goes to that provider. */
+function nbVoiceList(lang, engine){
+  var l = nbVoicesFor(lang || 'ar').filter(function(v){
+    return engine === 'online' ? v.localService !== true : v.localService === true;
   });
+  l.sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
   return l;
 }
 
@@ -5281,23 +5286,31 @@ function nbSavedVoice(lang){
   return null;
 }
 
-function nbVoiceFor(lang){
+function nbVoiceFor(lang, engine){
+  if (engine === 'online'){
+    var net = nbVoiceList(lang, 'online');
+    if (net.length) return net[0];
+    /* no network voice: a local one is still a voice, and the panel says which */
+    return nbVoiceList(lang, 'device')[0] || null;
+  }
   var saved = nbSavedVoice(lang);
   if (saved) return saved;
-  var list = nbLocalVoices().filter(function(v){ return new RegExp('^' + lang, 'i').test(v.lang); });
-  return list[0] || null;
+  return nbVoiceList(lang, 'device')[0] || null;
 }
 
 /* Speech that runs in the page itself: no request, no text leaves the device. */
 function nbSpeakBrowser(line, voice, done){
   var ss = window.speechSynthesis;
   if (!ss){ done(); return; }
-  /* no local voice means no playback: an unvoiced utterance lets the browser
-     choose, and its choice may be a server voice */
-  if (!voice || voice.localService !== true){ done(); return; }
+  /* a voice was chosen by the caller: local for device mode, a network voice
+     for online mode. No voice at all is reported by the panel, not here. */
+  if (!voice){ done(); return; }
   var u = new SpeechSynthesisUtterance(line);
-  if (voice){ u.voice = voice; u.lang = voice.lang; }
-  else u.lang = 'ar';
+  /* a voice can disappear between the moment the list was read and the moment
+     the line plays (a bluetooth headset, a browser that reloads its voices):
+     the utterance then keeps the language and the browser picks for it */
+  try { u.voice = voice; } catch(e){}
+  u.lang = (voice && voice.lang) || 'ar';
   u.rate = 1; u.pitch = 1;
   var ended = false;
   function fin(){ if (ended) return; ended = true; done(); }
@@ -5308,63 +5321,9 @@ function nbSpeakBrowser(line, voice, done){
   try { ss.speak(u); } catch(e){ fin(); }
 }
 
-/* The generated voice: the narration text goes to Google's public TTS endpoint
-   (the document itself never does), and the audio plays in a plain element. */
-function nbOnlineUrl(text, lang){
-  return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + (lang === 'en' ? 'en' : 'ar') +
-    '&q=' + encodeURIComponent(text);
-}
-
-function nbTtsUrls(line, lang){
-  var parts = [], cur = '';
-  String(line).split(/\s+/).forEach(function(w){
-    if ((cur + ' ' + w).trim().length > 180){ if (cur) parts.push(cur.trim()); cur = w; }
-    else cur = (cur + ' ' + w).trim();
-  });
-  if (cur) parts.push(cur.trim());
-  return parts.map(function(p){ return nbOnlineUrl(p, lang); });
-}
-
-function nbTtsPlay(urls, onEnd, onFail){
-  var myToken = ++NB_TTS.token;
-  var el = NB_TTS.el || (NB_TTS.el = new Audio());
-  /* translate_tts answers 404 when the request carries a Referer header, and a
-     page served over https always sends one: the generated voice played on a
-     local file:// test and never on the live site. Ask for the audio without a
-     Referer and the same URL returns 200 audio/mpeg. */
-  try { el.referrerPolicy = 'no-referrer'; } catch(e){}
-  el.preload = 'auto';
-  var i = 0;
-  function stop(msg){
-    if (myToken !== NB_TTS.token) return;
-    NB_TTS.token++;
-    onFail(msg);
-  }
-  el.onended = function(){
-    if (myToken !== NB_TTS.token) return;
-    i++;
-    if (i < urls.length) load(); else onEnd();
-  };
-  el.onerror = function(){ stop('الصوت المولَّد مش وصل من الشبكة.'); };
-  function load(){
-    if (myToken !== NB_TTS.token) return;
-    el.src = urls[i];
-    var p = el.play();
-    if (p && p.catch) p.catch(function(e){
-      var n = (e && e.name) || '';
-      if (n === 'NotAllowedError') stop('المتصفح منع تشغيل الصوت. دوس «تشغيل» تاني.');
-      else if (n === 'NotSupportedError') stop('المتصفح مش قادر يشغّل الصوت المولَّد. جرّب «صوت جهازك» أو نزّل السكربت.');
-      else stop('مش قادر أشغّل الصوت (' + (n || 'خطأ شبكة') + ').');
-    });
-  }
-  load();
-}
-
 function nbStopSpeak(){
   nbSpeakState.on = false; nbSpeakState.token++;
-  NB_TTS.token++;
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
-  try { if (NB_TTS.el) { NB_TTS.el.pause(); NB_TTS.el.removeAttribute('src'); } } catch(e){}
   if (state.nb){ state.nb.speaking = false; state.nb.audioIndex = -1; }
   nbAudioHighlight(-1);
   nbPlayLabel(false);
@@ -5402,14 +5361,12 @@ function nbSpeakLine(i){
   if (st.speaking) nbStopSpeak();
   st.audioError = '';
   var engine = st.audioEngine === 'online' ? 'online' : 'device';
-  var voice = nbVoiceFor(lang);
+  var voice = nbVoiceFor(lang, engine);
   if (engine === 'online' && st.ttsConsent !== true){ st.audioError = T('audio.needConsent'); nbAudioRender(); return; }
-  if (engine === 'device' && !voice){ st.audioError = T('audio.noVoiceMsg'); nbAudioRender(); return; }
+  if (!voice){ st.audioError = T('audio.noVoiceMsg'); nbAudioRender(); return; }
   st.audioIndex = i; nbAudioHighlight(i);
   function done(){ st.audioIndex = -1; nbAudioHighlight(-1); }
-  function fail(msg){ st.audioIndex = -1; st.audioError = msg; nbAudioHighlight(-1); nbAudioRender(); }
-  if (engine === 'device' && voice) nbSpeakBrowser(a.lines[i].text, voice, done);
-  else nbTtsPlay(nbTtsUrls(a.lines[i].text, lang), done, fail);
+  nbSpeakBrowser(a.lines[i].text, voice, done);
 }
 
 function nbSpeak(){
@@ -5419,15 +5376,15 @@ function nbSpeak(){
   var a = (st.audio[lang] || st.audio.ar)[st.audioFormat];
   if (!a || !a.lines.length) return;
   var engine = st.audioEngine === 'online' ? 'online' : 'device';
-  var voice = nbVoiceFor(lang);
-  /* the generated voice sends the script to Google: it never starts on its own.
-     Without a yes, the panel says what would be sent and waits. */
+  var voice = nbVoiceFor(lang, engine);
+  /* the network voice sends the script to the browser's voice provider: it
+     never starts on its own. Without a yes, the panel says what is sent. */
   if (engine === 'online' && st.ttsConsent !== true){
     st.audioError = T('audio.needConsent');
     nbAudioRender();
     return;
   }
-  if (engine === 'device' && !voice){
+  if (!voice){
     st.audioError = T('audio.noVoiceMsg');
     nbAudioRender();
     return;
@@ -5449,11 +5406,7 @@ function nbSpeak(){
     if (myToken !== nbSpeakState.token) return;
     if (i >= a.lines.length){ finish(); return; }
     st.audioIndex = i; nbAudioHighlight(i);
-    if (engine === 'device'){
-      nbSpeakBrowser(a.lines[i].text, voice, function(){ next(i + 1); });
-    } else {
-      nbTtsPlay(nbTtsUrls(a.lines[i].text, lang), function(){ next(i + 1); }, fail);
-    }
+    nbSpeakBrowser(a.lines[i].text, voice, function(){ next(i + 1); });
   }
   next(0);
 }
