@@ -1212,6 +1212,71 @@ function shortUnit(kind, n){
 }
 
 /* ---------------- extraction: PDF (pdf.js) ---------------- */
+/* A lam-alef ligature is ONE glyph in the font. Chrome writes the glyph stream
+   with the correct pair («لا»), but pdf.js builds its text items by putting the
+   two letters back in visual order, so a word like «خلال» reaches the page as
+   «خالل» and «الأرض» as «األرض». A rule over plain text cannot repair that: an
+   «ال» from a ligature is spelled exactly like the real «ال» inside «مجال».
+   The glyph stream can, because there the ligature is one entry holding two
+   characters. Each such glyph is matched to its one place in the text by the
+   six letters on either side of it, and only an unambiguous match is swapped. */
+var PDF_LIG = /^\u0644[\u0627\u0623\u0625\u0622]$/;      /* the ligature glyph: lam + alef */
+var PDF_REV = /[\u0627\u0623\u0625\u0622]\u0644/g;         /* the same two letters, reversed */
+var PDF_HAS_REV = /[\u0627\u0623\u0625\u0622]\u0644/;        /* a non-global test for the same */
+
+function pdfGlyphsFromOps(ol, lib){
+  var ops = lib.OPS || {}, out = [];
+  for (var i = 0; i < ol.fnArray.length; i++){
+    var fn = ol.fnArray[i];
+    if (fn !== ops.showText && fn !== ops.showSpacedText) continue;
+    var glyphs = (ol.argsArray[i] || [])[0];
+    if (!glyphs) continue;
+    for (var g = 0; g < glyphs.length; g++){
+      var gl = glyphs[g];
+      if (typeof gl === 'string') out.push(gl);
+      else if (gl && typeof gl.unicode === 'string') out.push(gl.unicode);
+    }
+  }
+  return out;
+}
+
+function pdfFixReversedLigatures(items, glyphs){
+  if (!glyphs || !glyphs.length) return 0;
+  var stream = glyphs.join('');
+  /* every ligature glyph, by where it starts in the glyph stream */
+  var ligAt = {}, off = 0;
+  for (var k = 0; k < glyphs.length; k++){
+    if (PDF_LIG.test(glyphs[k])) ligAt[off] = glyphs[k];
+    off += glyphs[k].length;
+  }
+  if (!Object.keys(ligAt).length) return 0;
+  var pos = 0, n = 0;
+  for (var i = 0; i < items.length; i++){
+    var str = items[i].str;
+    if (!str || str.length < 2 || !PDF_HAS_REV.test(str)) continue;
+    /* the item is the glyphs of its run, reversed: the same run read backwards
+       lands in the glyph stream exactly, and anything that does not is left alone */
+    var rev = str.split('').reverse().join('');
+    var at = stream.indexOf(rev, pos);
+    if (at < 0) continue;
+    pos = at + rev.length;
+    var arr = null;
+    for (var o = at; o < at + rev.length; o++){
+      var lig = ligAt[o];
+      if (!lig) continue;
+      var p2 = str.length - (o - at) - 2;          /* where the pair sits in the item */
+      if (p2 < 0 || p2 + 1 >= str.length) continue;
+      var pair = lig.split('').reverse().join('');
+      if (str.substr(p2, 2) !== pair) continue;
+      arr = arr || str.split('');
+      arr[p2] = pair.charAt(1); arr[p2 + 1] = pair.charAt(0);
+      n++;
+    }
+    if (arr) items[i].str = arr.join('');
+  }
+  return n;
+}
+
 function extractPdf(buf, onUnit){
   return ensureLib('pdfjs').then(function(lib){
     try { lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } catch(e){}
@@ -1220,11 +1285,19 @@ function extractPdf(buf, onUnit){
       state.pdfDoc = pdf;
       var units = [], arBroken = 0, chain = Promise.resolve();
       state.arBroken = 0;
+      state.arLigFixed = 0;
       for (var i = 1; i <= pdf.numPages; i++){
         (function(n){
           chain = chain.then(function(){
             return pdf.getPage(n).then(function(page){
               return page.getTextContent().then(function(tc){
+               /* the glyph stream repairs a reversed lam-alef ligature exactly;
+                  a file without one is untouched, because nothing is swapped
+                  unless a single glyph says it is a two-letter ligature */
+               return page.getOperatorList().then(function(ol){
+                 return pdfFixReversedLigatures(tc.items || [], pdfGlyphsFromOps(ol, lib));
+               }, function(){ return 0; }).then(function(ligFixed){
+                if (ligFixed) state.arLigFixed += ligFixed;
                 var rows = {}, glyphPage = false, spaceItems = false, seq = 0;
                 (tc.items || []).forEach(function(it){
                   if (!it || typeof it.str !== 'string' || !it.str.length) return;
@@ -1286,6 +1359,7 @@ function extractPdf(buf, onUnit){
                 units.push({ n: n, label: unitLabel('pdf', n), title: lines[0] ? lines[0].text : '',
                   text: unitText, heads: pdfHeads(lines) });
                 if (onUnit) { try { onUnit(n, pdf.numPages, units); } catch(e){} }
+               });
               });
             });
           });
