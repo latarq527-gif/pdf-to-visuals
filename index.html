@@ -518,6 +518,7 @@ button.ghost:hover{background:var(--surface-2);color:var(--ink)}
 .btnlink{background:var(--brand);color:#fff}
 .drop{border:1.5px dashed #cfd2c9;background:var(--surface-2);color:var(--ink-2);border-radius:14px}
 .drop.on{border-color:var(--brand);background:var(--brand-soft)}
+.sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--ink-2)}
 .hint{color:var(--ink-3)}
 .ok{color:var(--ok)}
 .err{color:var(--err)}
@@ -763,6 +764,11 @@ button.primary:active{transform:scale(.975)}
     <div class="drop" id="drop">
       <div id="dropTxt">اسحب الملف هنا أو اضغط للاختيار — PDF أو Word أو PowerPoint</div>
       <input type="file" id="file" accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" class="hidden">
+    </div>
+    <div class="sample" id="sampleRow">
+      <span>مش عندك ملف؟ جرّب على عينة جاهزة:</span>
+      <button class="ghost sm" id="sampleAr" type="button">عينة عربية</button>
+      <button class="ghost sm" id="sampleEn" type="button">English sample</button>
     </div>
     <div class="acts">
       <button class="primary" id="go" disabled>حلّل وطلّع المخرجات</button>
@@ -6119,6 +6125,8 @@ drop.addEventListener('drop', function(e){
   if (f) loadFile(f);
 });
 $('file').addEventListener('change', function(){ if (this.files && this.files[0]) loadFile(this.files[0]); });
+$('sampleAr').addEventListener('click', function(){ loadSample('ar'); });
+$('sampleEn').addEventListener('click', function(){ loadSample('en'); });
 
 function fmtBytes(n){
   if (!n && n !== 0) return '';
@@ -6140,6 +6148,29 @@ function renderLocal(doc){
   state.data = d; state.coverage = cov;
   renderAll(d, cov, doc);
   return { data: d, cov: cov };
+}
+
+/* A first visit has no file. Two short, real documents ship with the page so
+   anyone can see the whole output — summary, cards, map, audio — in one click. */
+var NB_SAMPLES = {
+  ar: { file: 'samples/sample-ar.pdf', name: 'عينة-ورشة-زراعية.pdf' },
+  en: { file: 'samples/sample-en.pdf', name: 'sample-release-checklist.pdf' }
+};
+
+function loadSample(which){
+  var s = NB_SAMPLES[which];
+  if (!s) return;
+  clearErr(); clearNotice();
+  $('dropTxt').textContent = 'بيحمّل العينة…';
+  fetch(s.file).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.blob();
+  }).then(function(blob){
+    loadFile(new File([blob], s.name, { type: 'application/pdf' }));
+  }).catch(function(e){
+    $('dropTxt').textContent = 'اسحب الملف هنا أو اضغط للاختيار — PDF أو Word أو PowerPoint';
+    showErr('مش قادر أحمّل العينة (' + msgOf(e) + '). ارفع ملفك من الزرار فوق.');
+  });
 }
 
 function loadFile(f){
